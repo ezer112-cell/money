@@ -1,0 +1,11 @@
+{
+  "name": "은영♥진수 부부 자산노트",
+  "short_name": "부부 자산노트",
+  "description": "은영 & 진수 부부의 급여 분배 흐름, 보유 자산, 월별 저축 목표, 가계부 및 장기 자산 시뮬레이션",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F4F6F9",
+  "theme_color": "#1E293B",
+  "orientation": "portrait-primary",
+  "lang": "ko"
+}
