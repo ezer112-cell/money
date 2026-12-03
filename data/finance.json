@@ -1,6 +1,6 @@
 {
   "version": 4,
-  "updatedAt": "2026-12-03T05:23:24.064Z",
+  "updatedAt": "2026-12-03T05:42:24.162Z",
   "coupleNames": {
     "eunyoung": "은영",
     "jinsu": "진수"
@@ -33,32 +33,31 @@
       "id": "flow-ey-save",
       "owner": "eunyoung",
       "nature": "saving_invest",
-      "title": "은영 저축·투자",
-      "bankOrGroup": "적금·증권",
-      "amount": 217,
+      "title": "(은영)저축·투자",
       "details": "은영 명의 정기 적금 및 적립식 투자",
+      "amount": 217,
       "subItems": [
         {
           "id": "sub-ey-s1",
-          "name": "우리빙고",
-          "amount": 50,
-          "nature": "saving_invest"
-        },
-        {
-          "id": "sub-ey-s2",
-          "name": "은영신한미래",
+          "name": "(진수)우리빙고",
           "amount": 50,
           "nature": "saving_invest"
         },
         {
           "id": "sub-ey-s3",
-          "name": "신한투자증권(신투)",
+          "name": "(진수)신한투자",
           "amount": 77,
           "nature": "saving_invest"
         },
         {
+          "id": "sub-ey-s2",
+          "name": "(은영)신한미래",
+          "amount": 50,
+          "nature": "saving_invest"
+        },
+        {
           "id": "sub-ey-s4",
-          "name": "하나 적금/투자",
+          "name": "(은영)하나",
           "amount": 40,
           "nature": "saving_invest"
         }
@@ -68,10 +67,9 @@
       "id": "flow-ey-woori",
       "owner": "eunyoung",
       "nature": "allowance",
-      "title": "은영 ◆우리은행",
-      "bankOrGroup": "우리은행",
-      "amount": 34,
+      "title": "(은영)우리은행",
       "details": "은영 주거래 생활·용돈·청약 통장",
+      "amount": 34,
       "subItems": [
         {
           "id": "sub-ey-w1",
@@ -103,87 +101,49 @@
       "id": "flow-ey-event",
       "owner": "eunyoung",
       "nature": "living",
-      "title": "경조사 (◆카카오)",
-      "bankOrGroup": "카카오뱅크",
-      "amount": 30,
+      "title": "(은영)카카오",
       "details": "경조사 및 가족행사 전용 통장",
+      "amount": 30,
       "subItems": [
         {
           "id": "sub-ey-e1",
-          "name": "경조사·가족행사",
+          "name": "경조사",
           "amount": 30,
           "nature": "living"
-        }
-      ]
-    },
-    {
-      "id": "flow-ey-baby",
-      "owner": "eunyoung",
-      "nature": "living",
-      "title": "아기키우기 (◆카카오)",
-      "bankOrGroup": "카카오뱅크",
-      "amount": 0,
-      "reserveNote": "예비 40",
-      "details": "육아 목적 통장 (예비 40만원 별도 관리)",
-      "subItems": [
+        },
         {
-          "id": "sub-ey-b1",
-          "name": "아기키우기 예비",
+          "id": "sub-1796275803794-8i28",
+          "name": "아기키우기",
           "amount": 0,
           "nature": "living"
         }
       ]
     },
     {
-      "id": "flow-ey-ins",
-      "owner": "eunyoung",
-      "nature": "fixed",
-      "title": "보험 (◆농협)",
-      "bankOrGroup": "농협은행",
-      "amount": 1,
-      "reserveNote": "참고 12",
-      "details": "보험료 자동이체 통장",
-      "subItems": [
-        {
-          "id": "sub-ey-i1",
-          "name": "농협 보험료",
-          "amount": 1,
-          "nature": "fixed"
-        }
-      ]
-    },
-    {
       "id": "flow-js-woori",
       "owner": "jinsu",
-      "nature": "fixed",
-      "title": "진수 ◆우리통장",
-      "bankOrGroup": "우리은행",
+      "nature": "saving_invest",
+      "title": "(진수)우리통장",
       "accountNumber": "1002-162-547762",
-      "amount": 218.7,
       "details": "진수 메인 통장 (저축투자 63 + 주거차량 105 + 보험생활 71)",
+      "amount": 240,
       "subItems": [
         {
           "id": "sub-js-w1",
-          "name": "국민 주택청약",
+          "name": "국민_주택청약",
           "amount": 3,
           "nature": "saving_invest"
         },
         {
-          "id": "sub-js-w3",
-          "name": "진수우리청년미래",
-          "amount": 50,
+          "id": "sub-js-w2",
+          "name": "국민_연금IRP",
+          "amount": 10,
           "nature": "saving_invest"
         },
         {
-          "id": "sub-js-w5",
-          "name": "차량 할부·유지",
-          "amount": 38,
-          "nature": "fixed"
-        },
-        {
-          "id": "sub-js-w2",
-          "name": "국민 IRP",
-          "amount": 10,
+          "id": "sub-js-w3",
+          "name": "우리_청년적금",
+          "amount": 50,
           "nature": "saving_invest"
         },
         {
@@ -193,45 +153,75 @@
           "nature": "fixed"
         },
         {
-          "id": "sub-js-w6",
-          "name": "진수 보험·통신",
-          "amount": 15,
-          "nature": "fixed"
-        },
-        {
           "id": "sub-js-w7",
           "name": "전기·가스",
           "amount": 4,
           "nature": "fixed"
         },
         {
+          "id": "sub-js-w5",
+          "name": "차량할부",
+          "amount": 38,
+          "nature": "nature_1796275904492"
+        },
+        {
+          "id": "sub-js-w11",
+          "name": "주차비",
+          "amount": 10,
+          "nature": "nature_1796275904492"
+        },
+        {
+          "id": "sub-js-w10",
+          "name": "주유비",
+          "amount": 10,
+          "nature": "nature_1796275904492"
+        },
+        {
+          "id": "sub-js-w6",
+          "name": "진수보험(일반,실비)",
+          "amount": 13,
+          "nature": "nature_1796275971007"
+        },
+        {
+          "id": "sub-1796276282755-5oxn",
+          "name": "은영보험",
+          "amount": 12,
+          "nature": "nature_1796275971007"
+        },
+        {
           "id": "sub-js-w8",
           "name": "아기보험",
-          "amount": 3.7,
-          "nature": "fixed"
+          "amount": 4,
+          "nature": "nature_1796275971007"
         },
         {
           "id": "sub-js-w9",
           "name": "화재보험",
           "amount": 3,
-          "nature": "fixed"
-        },
-        {
-          "id": "sub-js-w10",
-          "name": "주차비",
-          "amount": 10,
-          "nature": "fixed"
-        },
-        {
-          "id": "sub-js-w11",
-          "name": "주유비",
-          "amount": 10,
-          "nature": "living"
+          "nature": "nature_1796275971007"
         },
         {
           "id": "sub-js-w12",
           "name": "생활비",
           "amount": 15,
+          "nature": "living"
+        },
+        {
+          "id": "sub-1796276307623-q4dy",
+          "name": "재미나이",
+          "amount": 3,
+          "nature": "living"
+        },
+        {
+          "id": "sub-1796276320617-yt0b",
+          "name": "구몬",
+          "amount": 5,
+          "nature": "living"
+        },
+        {
+          "id": "sub-1796276447712-nop9",
+          "name": "통신비",
+          "amount": 3,
           "nature": "living"
         }
       ]
@@ -240,15 +230,14 @@
       "id": "flow-js-shinhan",
       "owner": "jinsu",
       "nature": "allowance",
-      "title": "진수 ◆신한통장",
-      "bankOrGroup": "신한은행",
+      "title": "(진수)신한통장",
       "accountNumber": "110-572-479551",
-      "amount": 23,
       "details": "*우리신용 / 신한신용(용돈용) 사용",
+      "amount": 23,
       "subItems": [
         {
           "id": "sub-js-s1",
-          "name": "진수 용돈",
+          "name": "용돈",
           "amount": 15,
           "nature": "allowance"
         },
@@ -271,27 +260,9 @@
       "subItems": [
         {
           "id": "sub-sh-o1",
-          "name": "월 정기 헌금",
+          "name": "십일조",
           "amount": 59,
           "nature": "fixed"
-        }
-      ]
-    },
-    {
-      "id": "flow-shared-extra",
-      "owner": "shared",
-      "nature": "living",
-      "title": "추가 급여 (선교헌금)",
-      "bankOrGroup": "변동 10~20",
-      "amount": 0,
-      "reserveNote": "변동 10~20",
-      "details": "선교헌금으로 모으기 (출장비, 시간외수당, 시험감독 등)",
-      "subItems": [
-        {
-          "id": "sub-sh-e1",
-          "name": "선교헌금 적립 (변동)",
-          "amount": 0,
-          "nature": "living"
         }
       ]
     }
@@ -573,13 +544,6 @@
         "shadeLevel": 4
       },
       {
-        "id": "fixed",
-        "label": "고정비",
-        "isSaving": false,
-        "color": "#475569",
-        "shadeLevel": 3
-      },
-      {
         "id": "living",
         "label": "생활비",
         "isSaving": false,
@@ -591,6 +555,27 @@
         "label": "일반용돈",
         "isSaving": false,
         "color": "#0EA5E9",
+        "shadeLevel": 1
+      },
+      {
+        "id": "fixed",
+        "label": "고정비",
+        "isSaving": false,
+        "color": "#475569",
+        "shadeLevel": 3
+      },
+      {
+        "id": "nature_1796275904492",
+        "label": "고정비-차량",
+        "isSaving": false,
+        "color": "#475569",
+        "shadeLevel": 1
+      },
+      {
+        "id": "nature_1796275971007",
+        "label": "고정비-보험",
+        "isSaving": false,
+        "color": "#475569",
         "shadeLevel": 1
       }
     ],
