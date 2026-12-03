@@ -1,6 +1,6 @@
 {
   "version": 4,
-  "updatedAt": "2026-12-03T05:42:24.162Z",
+  "updatedAt": "2026-12-03T05:57:29.704Z",
   "coupleNames": {
     "eunyoung": "은영",
     "jinsu": "진수"
@@ -328,7 +328,7 @@
       "bank": "우리은행",
       "balance": 1200,
       "monthlyContribution": 50,
-      "note": "매월 50만원 납입 중",
+      "note": "매월 50만원, 만기 29.11.16",
       "includeInNetWorth": true
     },
     {
@@ -336,10 +336,10 @@
       "owner": "jinsu",
       "category": "pension",
       "name": "국민 IRP 연금저축",
-      "bank": "KB국민은행",
-      "balance": 480,
+      "bank": "KB증권",
+      "balance": 882,
       "monthlyContribution": 10,
-      "note": "세액공제용 매월 10만원",
+      "note": "매월 10만원",
       "includeInNetWorth": true
     },
     {
@@ -348,7 +348,7 @@
       "category": "housing",
       "name": "국민 주택청약",
       "bank": "KB국민은행",
-      "balance": 390,
+      "balance": 380,
       "monthlyContribution": 3,
       "note": "매월 3만원",
       "includeInNetWorth": true
@@ -368,9 +368,55 @@
       "owner": "shared",
       "category": "housing",
       "name": "주거 보증금",
-      "bank": "공동 자산",
-      "balance": 2500,
-      "note": "임차 보증금 (실제 금액으로 수정해주세요)",
+      "bank": "",
+      "balance": 2000,
+      "note": "낙성대201호",
+      "includeInNetWorth": true
+    },
+    {
+      "id": "asset-1796276804507",
+      "owner": "shared",
+      "category": "real_estate",
+      "name": "설악주공(302-1204)",
+      "bank": "부천",
+      "balance": 27300,
+      "includeInNetWorth": false
+    },
+    {
+      "id": "asset-1796276896572",
+      "owner": "shared",
+      "category": "debt",
+      "name": "설악주공(26.9.4)",
+      "bank": "전세",
+      "balance": 22000,
+      "includeInNetWorth": false
+    },
+    {
+      "id": "asset-1796276952969",
+      "owner": "shared",
+      "category": "real_estate",
+      "name": "유성빌라(B101)",
+      "bank": "성남",
+      "balance": 15800,
+      "includeInNetWorth": false
+    },
+    {
+      "id": "asset-1796277008627",
+      "owner": "shared",
+      "category": "debt",
+      "name": "유성빌라(26.5.2)",
+      "bank": "전세",
+      "balance": 11000,
+      "includeInNetWorth": false
+    },
+    {
+      "id": "asset-1796277336916",
+      "owner": "jinsu",
+      "category": "deposit",
+      "name": "우리빙고적금",
+      "bank": "우리은행",
+      "balance": 450,
+      "note": "매월 50만원, 만기 27.3.9",
       "includeInNetWorth": true
     }
   ],
@@ -533,7 +579,7 @@
     "expectedAnnualReturn": 7.5,
     "annualSalaryGrowth": 0
   },
-  "assetsUpdatedAt": "2026-12-01T07:22:01.338Z",
+  "assetsUpdatedAt": "2026-12-03T05:57:23.488Z",
   "settings": {
     "flowNatures": [
       {
