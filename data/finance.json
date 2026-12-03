@@ -1,6 +1,6 @@
 {
-  "version": 2,
-  "updatedAt": "2026-12-01T07:22:02.858Z",
+  "version": 4,
+  "updatedAt": "2026-12-03T04:32:59.938Z",
   "coupleNames": {
     "eunyoung": "은영",
     "jinsu": "진수"
@@ -169,27 +169,27 @@
           "nature": "saving_invest"
         },
         {
-          "id": "sub-js-w2",
-          "name": "국민 IRP",
-          "amount": 10,
-          "nature": "saving_invest"
-        },
-        {
           "id": "sub-js-w3",
           "name": "진수우리청년미래",
           "amount": 50,
           "nature": "saving_invest"
         },
         {
-          "id": "sub-js-w4",
-          "name": "월세",
-          "amount": 57,
-          "nature": "fixed"
-        },
-        {
           "id": "sub-js-w5",
           "name": "차량 할부·유지",
           "amount": 38,
+          "nature": "fixed"
+        },
+        {
+          "id": "sub-js-w2",
+          "name": "국민 IRP",
+          "amount": 10,
+          "nature": "saving_invest"
+        },
+        {
+          "id": "sub-js-w4",
+          "name": "월세",
+          "amount": 57,
           "nature": "fixed"
         },
         {
@@ -414,73 +414,85 @@
       "month": 1,
       "fixedSaving": 282,
       "variableSaving": 180,
-      "memo": "설 상여금 포함"
+      "memo": "설 상여금 포함",
+      "manualExpense": 325
     },
     {
       "month": 2,
       "fixedSaving": 282,
       "variableSaving": 220,
-      "memo": "연말정산 환급"
+      "memo": "연말정산 환급",
+      "manualExpense": 308
     },
     {
       "month": 3,
       "fixedSaving": 282,
       "variableSaving": 80,
-      "memo": "맞춤형복지비"
+      "memo": "맞춤형복지비",
+      "manualExpense": 312
     },
     {
       "month": 4,
       "fixedSaving": 282,
       "variableSaving": 60,
-      "memo": ""
+      "memo": "",
+      "manualExpense": 305
     },
     {
       "month": 5,
       "fixedSaving": 282,
       "variableSaving": 90,
-      "memo": ""
+      "memo": "",
+      "manualExpense": 328
     },
     {
       "month": 6,
       "fixedSaving": 282,
       "variableSaving": 110,
-      "memo": "상반기 성과"
+      "memo": "상반기 성과",
+      "manualExpense": 298
     },
     {
       "month": 7,
       "fixedSaving": 282,
       "variableSaving": 70,
-      "memo": ""
+      "memo": "",
+      "manualExpense": 315
     },
     {
       "month": 8,
       "fixedSaving": 282,
       "variableSaving": 80,
-      "memo": ""
+      "memo": "",
+      "manualExpense": 322
     },
     {
       "month": 9,
       "fixedSaving": 282,
       "variableSaving": 150,
-      "memo": "추석 상여"
+      "memo": "추석 상여",
+      "manualExpense": 318
     },
     {
       "month": 10,
       "fixedSaving": 282,
       "variableSaving": 60,
-      "memo": ""
+      "memo": "",
+      "manualExpense": 304
     },
     {
       "month": 11,
       "fixedSaving": 282,
       "variableSaving": 80,
-      "memo": ""
+      "memo": "",
+      "manualExpense": 309
     },
     {
       "month": 12,
       "fixedSaving": 282,
       "variableSaving": 100,
-      "memo": "연말 목표 마감"
+      "memo": "연말 목표 마감",
+      "manualExpense": 310
     }
   ],
   "expenses": [
@@ -556,5 +568,325 @@
     "expectedAnnualReturn": 7.5,
     "annualSalaryGrowth": 0
   },
-  "assetsUpdatedAt": "2026-12-01T07:22:01.338Z"
+  "assetsUpdatedAt": "2026-12-01T07:22:01.338Z",
+  "settings": {
+    "flowNatures": [
+      {
+        "id": "saving_invest",
+        "label": "저축투자",
+        "isSaving": true,
+        "color": "#1D4ED8",
+        "shadeLevel": 4
+      },
+      {
+        "id": "fixed",
+        "label": "고정비",
+        "isSaving": false,
+        "color": "#475569",
+        "shadeLevel": 3
+      },
+      {
+        "id": "living",
+        "label": "생활비",
+        "isSaving": false,
+        "color": "#F43F5E",
+        "shadeLevel": 2
+      },
+      {
+        "id": "allowance",
+        "label": "일반용돈",
+        "isSaving": false,
+        "color": "#0EA5E9",
+        "shadeLevel": 1
+      }
+    ],
+    "ledgerCategories": [
+      {
+        "id": "cat-fixed",
+        "name": "고정비",
+        "color": "#1D4ED8",
+        "subCategories": [
+          {
+            "id": "sub-rent",
+            "name": "월세·관리·공과금",
+            "monthlyBudget": 61
+          },
+          {
+            "id": "sub-offering",
+            "name": "헌금",
+            "monthlyBudget": 59
+          },
+          {
+            "id": "sub-car",
+            "name": "차량·주차",
+            "monthlyBudget": 48
+          },
+          {
+            "id": "sub-ins-tel",
+            "name": "보험·통신",
+            "monthlyBudget": 35
+          },
+          {
+            "id": "sub-ey-allow",
+            "name": "은영용돈·교통",
+            "monthlyBudget": 25
+          }
+        ]
+      },
+      {
+        "id": "cat-living",
+        "name": "생활비",
+        "color": "#F43F5E",
+        "subCategories": [
+          {
+            "id": "sub-food",
+            "name": "식비·장보기",
+            "monthlyBudget": 25
+          },
+          {
+            "id": "sub-fuel",
+            "name": "주유·교통",
+            "monthlyBudget": 18
+          },
+          {
+            "id": "sub-goods",
+            "name": "생필품·마트",
+            "monthlyBudget": 12
+          },
+          {
+            "id": "sub-baby",
+            "name": "아기·육아",
+            "monthlyBudget": 15
+          }
+        ]
+      },
+      {
+        "id": "cat-flex",
+        "name": "유동비",
+        "color": "#F59E0B",
+        "subCategories": [
+          {
+            "id": "sub-event",
+            "name": "경조사·가족행사",
+            "monthlyBudget": 30
+          },
+          {
+            "id": "sub-medical",
+            "name": "의료·건강",
+            "monthlyBudget": 10
+          },
+          {
+            "id": "sub-shopping",
+            "name": "의류·미용·쇼핑",
+            "monthlyBudget": 10
+          },
+          {
+            "id": "sub-proxy",
+            "name": "회사·모임대납",
+            "monthlyBudget": 0
+          },
+          {
+            "id": "sub-etc",
+            "name": "기타·예비",
+            "monthlyBudget": 5
+          }
+        ]
+      },
+      {
+        "id": "cat-leisure",
+        "name": "공동여가",
+        "color": "#7C3AED",
+        "subCategories": [
+          {
+            "id": "sub-eatout",
+            "name": "외식·카페",
+            "monthlyBudget": 15
+          },
+          {
+            "id": "sub-travel",
+            "name": "여행·나들이",
+            "monthlyBudget": 10
+          },
+          {
+            "id": "sub-culture",
+            "name": "문화·구독",
+            "monthlyBudget": 5
+          }
+        ]
+      },
+      {
+        "id": "cat-jinsu",
+        "name": "진수용돈",
+        "color": "#0EA5E9",
+        "subCategories": [
+          {
+            "id": "sub-js-meal",
+            "name": "점심·커피",
+            "monthlyBudget": 10
+          },
+          {
+            "id": "sub-js-hobby",
+            "name": "개인취미·모임",
+            "monthlyBudget": 8
+          },
+          {
+            "id": "sub-js-trans",
+            "name": "개인교통·기타",
+            "monthlyBudget": 5
+          }
+        ]
+      }
+    ],
+    "googleSheetUrl": "https://docs.google.com/spreadsheets/d/1rLT8mB_EO6Sz7wASn0cHTiq8YGko6uZOXc0syoYrflk/edit?gid=76259233#gid=76259233"
+  },
+  "ledgerEntries": [
+    {
+      "id": "led-1",
+      "date": "2026-12-01",
+      "owner": "jinsu",
+      "category": "고정비",
+      "subCategory": "월세·관리·공과금",
+      "description": "월세 및 전기·가스",
+      "paidAmount": 61,
+      "entryType": "actual",
+      "isFixed": true,
+      "memo": "월세 57 + 전기가스 4"
+    },
+    {
+      "id": "led-2",
+      "date": "2026-12-01",
+      "owner": "shared",
+      "category": "고정비",
+      "subCategory": "헌금",
+      "description": "12월 정기 헌금",
+      "paidAmount": 59,
+      "entryType": "actual",
+      "isFixed": true
+    },
+    {
+      "id": "led-3",
+      "date": "2026-12-01",
+      "owner": "jinsu",
+      "category": "고정비",
+      "subCategory": "차량·주차",
+      "description": "차량 할부·주차비",
+      "paidAmount": 48,
+      "entryType": "actual",
+      "isFixed": true,
+      "memo": "차량 38 + 주차 10"
+    },
+    {
+      "id": "led-4",
+      "date": "2026-12-01",
+      "owner": "jinsu",
+      "category": "고정비",
+      "subCategory": "보험·통신",
+      "description": "부부·아기 보험 및 통신비",
+      "paidAmount": 32.7,
+      "entryType": "actual",
+      "isFixed": true
+    },
+    {
+      "id": "led-5",
+      "date": "2026-12-01",
+      "owner": "eunyoung",
+      "category": "고정비",
+      "subCategory": "은영용돈·교통",
+      "description": "은영 12월 용돈·교통통신",
+      "paidAmount": 25,
+      "entryType": "actual",
+      "isFixed": true
+    },
+    {
+      "id": "led-6",
+      "date": "2026-12-02",
+      "owner": "eunyoung",
+      "category": "생활비",
+      "subCategory": "식비·장보기",
+      "description": "코스트코·온누리 대량 장보기",
+      "paidAmount": 31.5,
+      "entryType": "actual",
+      "isFixed": false,
+      "memo": "연말 손님맞이 장보기 포함"
+    },
+    {
+      "id": "led-7",
+      "date": "2026-12-02",
+      "owner": "jinsu",
+      "category": "생활비",
+      "subCategory": "주유·교통",
+      "description": "주유 및 하이패스",
+      "paidAmount": 14,
+      "entryType": "actual",
+      "isFixed": false
+    },
+    {
+      "id": "led-8",
+      "date": "2026-12-02",
+      "owner": "shared",
+      "category": "공동여가",
+      "subCategory": "외식·카페",
+      "description": "주말 가족 외식 및 카페",
+      "paidAmount": 19.5,
+      "entryType": "actual",
+      "isFixed": false,
+      "memo": "기념일 외식 14만 + 카페 5.5만"
+    },
+    {
+      "id": "led-9",
+      "date": "2026-12-02",
+      "owner": "jinsu",
+      "category": "진수용돈",
+      "subCategory": "점심·커피",
+      "description": "진수 직장 점심·커피",
+      "paidAmount": 11.5,
+      "entryType": "actual",
+      "isFixed": false
+    },
+    {
+      "id": "led-10",
+      "date": "2026-12-02",
+      "owner": "jinsu",
+      "category": "진수용돈",
+      "subCategory": "개인취미·모임",
+      "description": "진수 송년 모임",
+      "paidAmount": 8,
+      "entryType": "actual",
+      "isFixed": false
+    },
+    {
+      "id": "led-11",
+      "date": "2026-12-01",
+      "owner": "eunyoung",
+      "category": "유동비",
+      "subCategory": "경조사·가족행사",
+      "description": "가족 모임 저녁 (대납 후 부분정산 예시)",
+      "paidAmount": 30,
+      "entryType": "reimbursable",
+      "reimburseTarget": 20,
+      "settlementStatus": "settled",
+      "counterparty": "가족·형제",
+      "isFixed": false,
+      "memo": "30만원 결제 후 20만원 정산 완료 → 우리 실지출 10만원만 반영"
+    },
+    {
+      "id": "led-12",
+      "date": "2026-12-01",
+      "owner": "jinsu",
+      "category": "유동비",
+      "subCategory": "회사·모임대납",
+      "description": "회사 출장 KTX·식비 선결제 (전액정산 대기 예시)",
+      "paidAmount": 14.5,
+      "entryType": "reimbursable",
+      "reimburseTarget": 14.5,
+      "settlementStatus": "pending",
+      "counterparty": "회사 경비청구",
+      "isFixed": false,
+      "memo": "전액 정산 예정 → 실지출 0원, 미정산 대기금으로 추적"
+    }
+  ],
+  "budgetVarianceNotes": {
+    "2026-12::생활비::식비·장보기": "연말 양가 손님맞이 대량 장보기로 6.5만원 초과",
+    "2026-12::공동여가::외식·카페": "기념일 외식 1회 추가로 4.5만원 초과"
+  }
 }

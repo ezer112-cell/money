@@ -29,8 +29,8 @@ export function SimulationTab({ data, onChange }: SimulationTabProps) {
 
   // 자산흐름 월 저축투자 합계 (1번 탭 세부항목 기준 연동)
   const flowMonthlySaving = useMemo(
-    () => getTotalMonthlySavingInvest(data.flowItems),
-    [data.flowItems]
+    () => getTotalMonthlySavingInvest(data.flowItems, data.settings),
+    [data.flowItems, data.settings]
   );
 
   const effectiveMonthly =

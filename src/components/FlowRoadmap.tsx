@@ -3,17 +3,16 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { GitBranch } from "lucide-react";
 import {
-  AssetNature,
   CoupleFinanceData,
   FlowItem,
-  NATURE_LABELS,
-  NATURE_ORDER,
   OWNER_SHORT,
   computeFlowItemTotal,
   computeItemNatureBreakdown,
   formatManwon,
   getDominantNature,
+  getFlowNatures,
   getFlowStyle,
+  getNatureOption,
 } from "@/types/finance";
 
 interface FlowRoadmapProps {
@@ -31,13 +30,6 @@ interface ArrowLine {
   dashed?: boolean;
 }
 
-const NATURE_DOT_COLOR: Record<AssetNature, string> = {
-  saving_invest: "#1D4ED8",
-  fixed: "#475569",
-  living: "#F43F5E",
-  allowance: "#0EA5E9",
-};
-
 export function FlowRoadmap({ data, items }: FlowRoadmapProps) {
   const [showZeroAccounts, setShowZeroAccounts] = useState(true);
 
@@ -48,6 +40,9 @@ export function FlowRoadmap({ data, items }: FlowRoadmapProps) {
 
   const [arrows, setArrows] = useState<ArrowLine[]>([]);
   const [svgSize, setSvgSize] = useState({ width: 0, height: 0 });
+
+  const flowNatures = getFlowNatures(data.settings);
+  const orderedNatureIds = flowNatures.map((n) => n.id);
 
   const visibleItems = showZeroAccounts
     ? items
@@ -72,7 +67,6 @@ export function FlowRoadmap({ data, items }: FlowRoadmapProps) {
 
     const nextArrows: ArrowLine[] = [];
 
-    // 1. Salary -> Hub
     for (const sal of data.salaries) {
       const el = salaryRefs.current[sal.id];
       if (!el) continue;
@@ -87,13 +81,12 @@ export function FlowRoadmap({ data, items }: FlowRoadmapProps) {
       });
     }
 
-    // 2. Hub -> Account Nodes
     for (const item of visibleItems) {
       const el = accountRefs.current[item.id];
       if (!el) continue;
       const r = el.getBoundingClientRect();
-      const dominant = getDominantNature(item);
-      const style = getFlowStyle(item.owner, dominant);
+      const dominant = getDominantNature(item, data.settings);
+      const style = getFlowStyle(item.owner, dominant, data.settings);
       nextArrows.push({
         id: `acc-${item.id}`,
         x1: hubRightX,
@@ -112,7 +105,7 @@ export function FlowRoadmap({ data, items }: FlowRoadmapProps) {
   useLayoutEffect(() => {
     computeArrows();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [data.salaries, visibleItems]);
+  }, [data.salaries, visibleItems, data.settings]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -131,11 +124,10 @@ export function FlowRoadmap({ data, items }: FlowRoadmapProps) {
       clearTimeout(timer);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [data.salaries, visibleItems]);
+  }, [data.salaries, visibleItems, data.settings]);
 
   return (
     <section className="toss-card p-3.5 sm:p-5">
-      {/* Compact Header */}
       <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
         <div className="flex items-center gap-2">
           <span className="w-6 h-6 rounded-lg bg-slate-900 text-white flex items-center justify-center flex-shrink-0">
@@ -164,13 +156,11 @@ export function FlowRoadmap({ data, items }: FlowRoadmapProps) {
         </button>
       </div>
 
-      {/* Horizontal Scroll Wrapper for Mobile, Compact Full Canvas on Desktop */}
       <div className="overflow-x-auto pb-1.5 -mx-1 px-1">
         <div
           ref={containerRef}
           className="relative min-w-[610px] rounded-2xl bg-[#FAFBFD] border border-slate-200/80 p-3.5 sm:p-4"
         >
-          {/* Dynamic SVG Arrow Layer */}
           <svg
             width={svgSize.width}
             height={svgSize.height}
@@ -218,9 +208,8 @@ export function FlowRoadmap({ data, items }: FlowRoadmapProps) {
             })}
           </svg>
 
-          {/* 3-Zone Visual Roadmap Grid — items-start so ①수입 & ②모아서 appear at the very TOP! */}
           <div className="relative z-10 grid grid-cols-[118px_122px_1fr] gap-x-6 sm:gap-x-8 items-start">
-            {/* ZONE 1: ① 수입 (월급) — Top aligned */}
+            {/* ZONE 1: ① 수입 */}
             <div className="space-y-2">
               <div className="text-[10px] font-extrabold text-slate-400 tracking-wider text-center">
                 ① 수입
@@ -250,7 +239,7 @@ export function FlowRoadmap({ data, items }: FlowRoadmapProps) {
               })}
             </div>
 
-            {/* ZONE 2: ② 모아서 (집결 허브) — Top aligned */}
+            {/* ZONE 2: ② 모아서 */}
             <div className="space-y-2">
               <div className="text-[10px] font-extrabold text-slate-400 tracking-wider text-center">
                 ② 모아서
@@ -271,7 +260,7 @@ export function FlowRoadmap({ data, items }: FlowRoadmapProps) {
               </div>
             </div>
 
-            {/* ZONE 3: ③ 통장별 분배 (한 줄 컴팩트) ── ④ 자산성격별 포함 금액 */}
+            {/* ZONE 3: ③ 통장별 분배 ── ④ 자산성격별 금액 */}
             <div className="space-y-1.5">
               <div className="grid grid-cols-[175px_1fr] sm:grid-cols-[195px_1fr] gap-x-4 text-[10px] font-extrabold text-slate-400 tracking-wider px-0.5">
                 <span>③ 통장별 분배</span>
@@ -280,11 +269,15 @@ export function FlowRoadmap({ data, items }: FlowRoadmapProps) {
 
               {visibleItems.map((item) => {
                 const total = computeFlowItemTotal(item);
-                const dominant = getDominantNature(item);
-                const style = getFlowStyle(item.owner, dominant);
+                const dominant = getDominantNature(item, data.settings);
+                const dominantOpt = getNatureOption(dominant, data.settings);
+                const style = getFlowStyle(item.owner, dominant, data.settings);
                 const breakdown = computeItemNatureBreakdown(item);
-                const nonZeroNatures = NATURE_ORDER.filter(
-                  (n) => breakdown[n] > 0
+                const allKeys = Array.from(
+                  new Set([...orderedNatureIds, ...Object.keys(breakdown)])
+                );
+                const nonZeroNatures = allKeys.filter(
+                  (n) => (breakdown[n] || 0) > 0
                 );
 
                 return (
@@ -292,7 +285,6 @@ export function FlowRoadmap({ data, items }: FlowRoadmapProps) {
                     key={item.id}
                     className="grid grid-cols-[175px_1fr] sm:grid-cols-[195px_1fr] gap-x-4 items-center"
                   >
-                    {/* Single-line Compact Account Box */}
                     <div
                       ref={(el) => {
                         accountRefs.current[item.id] = el;
@@ -317,7 +309,6 @@ export function FlowRoadmap({ data, items }: FlowRoadmapProps) {
                       </span>
                     </div>
 
-                    {/* Connector Dash + Compact Nature Breakdown Chips (No 더보기!) */}
                     <div className="relative flex items-center min-w-0">
                       <div
                         className="absolute -left-4 top-1/2 -translate-y-1/2 w-4 h-[1.5px]"
@@ -326,26 +317,27 @@ export function FlowRoadmap({ data, items }: FlowRoadmapProps) {
 
                       <div className="flex-1 flex flex-wrap items-center gap-1 rounded-lg bg-white border border-slate-200/80 px-2 py-1">
                         {nonZeroNatures.length > 0 ? (
-                          nonZeroNatures.map((n) => (
-                            <span
-                              key={n}
-                              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-slate-50 border border-slate-200/70 text-[11px] font-bold text-slate-800 tabular-nums whitespace-nowrap"
-                            >
+                          nonZeroNatures.map((n) => {
+                            const opt = getNatureOption(n, data.settings);
+                            return (
                               <span
-                                className="w-1.5 h-1.5 rounded-full flex-shrink-0"
-                                style={{
-                                  backgroundColor: NATURE_DOT_COLOR[n],
-                                }}
-                              />
-                              <span className="text-slate-500 font-semibold">
-                                {NATURE_LABELS[n]}
+                                key={n}
+                                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-slate-50 border border-slate-200/70 text-[11px] font-bold text-slate-800 tabular-nums whitespace-nowrap"
+                              >
+                                <span
+                                  className="w-1.5 h-1.5 rounded-full flex-shrink-0"
+                                  style={{ backgroundColor: opt.color }}
+                                />
+                                <span className="text-slate-500 font-semibold">
+                                  {opt.label}
+                                </span>
+                                <span>{formatManwon(breakdown[n])}</span>
                               </span>
-                              <span>{formatManwon(breakdown[n])}</span>
-                            </span>
-                          ))
+                            );
+                          })
                         ) : (
                           <span className="text-[11px] text-slate-400 font-medium px-1">
-                            {NATURE_LABELS[dominant]} 0만원
+                            {dominantOpt.label} 0만원
                             {item.reserveNote ? ` (${item.reserveNote})` : ""}
                           </span>
                         )}

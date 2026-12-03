@@ -18,6 +18,9 @@ interface DonutChartProps {
   centerLabel?: string;
   unitFormatter?: (val: number) => string;
   size?: number;
+  selectedId?: string | null;
+  onSelectSlice?: (id: string) => void;
+  headerRight?: React.ReactNode;
 }
 
 export function DonutChart({
@@ -27,6 +30,9 @@ export function DonutChart({
   centerLabel = "합계",
   unitFormatter = formatManwon,
   size = 196,
+  selectedId = null,
+  onSelectSlice,
+  headerRight,
 }: DonutChartProps) {
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const validSlices = slices.filter((s) => s.value > 0);
@@ -36,17 +42,21 @@ export function DonutChart({
   const strokeWidth = 26;
   const circumference = 2 * Math.PI * radius;
 
-  const activeSlice = validSlices.find((s) => s.id === hoveredId) || null;
+  const focusedId = hoveredId ?? selectedId;
+  const activeSlice = validSlices.find((s) => s.id === focusedId) || null;
 
   let cumulativePercent = 0;
 
   return (
     <div className="toss-card p-5 flex flex-col">
-      <div className="mb-4">
-        <h3 className="text-base font-bold text-slate-900">{title}</h3>
-        {subtitle && (
-          <p className="text-xs text-slate-500 mt-0.5">{subtitle}</p>
-        )}
+      <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <h3 className="text-base font-bold text-slate-900">{title}</h3>
+          {subtitle && (
+            <p className="text-xs text-slate-500 mt-0.5">{subtitle}</p>
+          )}
+        </div>
+        {headerRight}
       </div>
 
       {total <= 0 ? (
@@ -79,8 +89,8 @@ export function DonutChart({
                 const dashLength = Math.max(0, percent * circumference - 1.5);
                 const dashOffset = -cumulativePercent * circumference;
                 cumulativePercent += percent;
-                const isHovered = hoveredId === slice.id;
-                const isDimmed = hoveredId !== null && !isHovered;
+                const isFocused = focusedId === slice.id;
+                const isDimmed = hoveredId !== null && hoveredId !== slice.id;
 
                 return (
                   <circle
@@ -90,7 +100,7 @@ export function DonutChart({
                     r={radius}
                     fill="none"
                     stroke={slice.color}
-                    strokeWidth={isHovered ? strokeWidth + 5 : strokeWidth}
+                    strokeWidth={isFocused ? strokeWidth + 6 : strokeWidth}
                     strokeDasharray={`${dashLength} ${circumference}`}
                     strokeDashoffset={dashOffset}
                     strokeLinecap="butt"
@@ -98,11 +108,15 @@ export function DonutChart({
                     style={{ opacity: isDimmed ? 0.35 : 1 }}
                     onMouseEnter={() => setHoveredId(slice.id)}
                     onMouseLeave={() => setHoveredId(null)}
-                    onClick={() =>
-                      setHoveredId((prev) =>
-                        prev === slice.id ? null : slice.id
-                      )
-                    }
+                    onClick={() => {
+                      if (onSelectSlice) {
+                        onSelectSlice(slice.id);
+                      } else {
+                        setHoveredId((prev) =>
+                          prev === slice.id ? null : slice.id
+                        );
+                      }
+                    }}
                   />
                 );
               })}
@@ -131,6 +145,7 @@ export function DonutChart({
           <div className="flex-1 w-full space-y-2">
             {validSlices.map((slice) => {
               const pct = ((slice.value / total) * 100).toFixed(1);
+              const isSelected = selectedId === slice.id;
               const isHovered = hoveredId === slice.id;
               return (
                 <button
@@ -138,11 +153,21 @@ export function DonutChart({
                   type="button"
                   onMouseEnter={() => setHoveredId(slice.id)}
                   onMouseLeave={() => setHoveredId(null)}
-                  onClick={() =>
-                    setHoveredId((prev) => (prev === slice.id ? null : slice.id))
-                  }
-                  className={`w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl text-left transition-colors ${
-                    isHovered ? "bg-slate-100" : "hover:bg-slate-50"
+                  onClick={() => {
+                    if (onSelectSlice) {
+                      onSelectSlice(slice.id);
+                    } else {
+                      setHoveredId((prev) =>
+                        prev === slice.id ? null : slice.id
+                      );
+                    }
+                  }}
+                  className={`w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl text-left transition-all ${
+                    isSelected
+                      ? "bg-blue-50 ring-2 ring-blue-400/70"
+                      : isHovered
+                      ? "bg-slate-100"
+                      : "hover:bg-slate-50"
                   }`}
                 >
                   <div className="flex items-center gap-2 min-w-0">
@@ -151,8 +176,13 @@ export function DonutChart({
                       style={{ backgroundColor: slice.color }}
                     />
                     <div className="min-w-0">
-                      <p className="text-xs sm:text-sm font-semibold text-slate-800 truncate">
-                        {slice.label}
+                      <p className="text-xs sm:text-sm font-semibold text-slate-800 truncate flex items-center gap-1.5">
+                        <span>{slice.label}</span>
+                        {isSelected && onSelectSlice && (
+                          <span className="text-[10px] font-extrabold text-blue-600 bg-white px-1.5 py-0.5 rounded-md">
+                            선택됨
+                          </span>
+                        )}
                       </p>
                       {slice.subLabel && (
                         <p className="text-[11px] text-slate-400 truncate">

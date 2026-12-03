@@ -145,7 +145,10 @@ export function SavingsTab({
   };
 
   const applyFlowFixedToAll = () => {
-    const flowMonthlySaving = getTotalMonthlySavingInvest(data.flowItems);
+    const flowMonthlySaving = getTotalMonthlySavingInvest(
+      data.flowItems,
+      data.settings
+    );
     onChange((prev) => ({
       ...prev,
       monthlySavings: prev.monthlySavings.map((m) => ({

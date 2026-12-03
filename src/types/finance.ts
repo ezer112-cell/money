@@ -1,10 +1,34 @@
 export type Owner = "eunyoung" | "jinsu" | "shared";
 
-export type AssetNature =
-  | "saving_invest" // 저축투자 (가장 진한 톤)
-  | "fixed" // 고정비 (중간 진한 톤)
-  | "living" // 생활비 (중간 연한 톤)
-  | "allowance"; // 일반용돈 (가장 연한 파스텔 톤)
+// 기본 내장 4종 + 사용자가 설정에서 추가한 커스텀 성격 ID(string) 모두 허용
+export type AssetNature = string;
+
+export interface FlowNatureOption {
+  id: string;
+  label: string;
+  isSaving: boolean; // true면 '월 저축투자 합계' 및 시뮬레이션에 포함
+  color: string; // 차트·배지용 Hex
+  shadeLevel: 1 | 2 | 3 | 4; // 1(연함) ~ 4(진함)
+}
+
+export interface LedgerSubCategoryConfig {
+  id: string;
+  name: string; // D열 구분 (예: 월세, 식비·외식, 경조사)
+  monthlyBudget: number; // 월 예산 (만원)
+}
+
+export interface LedgerCategoryConfig {
+  id: string;
+  name: string; // B열 카테고리 (예: 고정비, 생활비, 유동비, 공동여가, 진수용돈)
+  color: string;
+  subCategories: LedgerSubCategoryConfig[];
+}
+
+export interface AppSettings {
+  flowNatures: FlowNatureOption[];
+  ledgerCategories: LedgerCategoryConfig[];
+  googleSheetUrl: string;
+}
 
 export interface SalarySource {
   id: string;
@@ -26,7 +50,7 @@ export interface FlowSubItem {
   id: string;
   name: string; // 세부 내용 (예: 우리빙고, 월세, 용돈)
   amount: number; // 만원 단위
-  nature: AssetNature; // 일반용돈 / 저축투자 / 고정비 / 생활비
+  nature: AssetNature; // FlowNatureOption.id
 }
 
 export interface FlowItem {
@@ -70,7 +94,7 @@ export interface AssetAccount {
   balance: number; // 만원 (부채도 양수로 입력, 계산 시 차감)
   monthlyContribution?: number;
   note?: string;
-  includeInNetWorth?: boolean; // true(기본값): 순자산 합계 포함, false: 제외 (총 보유자산에는 포함)
+  includeInNetWorth?: boolean; // true(기본값): 순자산 합계 포함, false: 제외
 }
 
 export interface MonthlySavingRecord {
@@ -84,27 +108,13 @@ export interface MonthlySavingRecord {
 export type LedgerEntryType = "actual" | "reimbursable"; // actual: 실지출, reimbursable: 대납·정산
 export type SettlementStatus = "pending" | "settled"; // 정산 대기 / 정산 완료
 
-export const LEDGER_CATEGORIES = [
-  "식비·외식",
-  "주거·공과금",
-  "차량·주유·교통",
-  "보험·통신",
-  "생활·마트",
-  "아기·육아",
-  "경조사·선물",
-  "용돈·여가",
-  "헌금·기부",
-  "의료·건강",
-  "회사·모임대납",
-  "기타",
-] as const;
-
 export interface LedgerEntry {
   id: string;
   date: string; // YYYY-MM-DD
   owner: Owner; // eunyoung | jinsu | shared
-  category: string;
-  description: string;
+  category: string; // B열 대분류 카테고리 (예: 고정비, 생활비, 유동비, 공동여가, 진수용돈)
+  subCategory: string; // D열 세부 구분 (예: 월세, 식비·마트, 차량·주유)
+  description: string; // 내용
   paidAmount: number; // 실제 결제한 금액 (만원)
   entryType: LedgerEntryType;
   reimburseTarget?: number; // 정산받을(받은) 금액 (만원) - 실지출에서 차감
@@ -128,9 +138,9 @@ export interface SimulationSettings {
   goalTitle: string;
   targetAmount: number; // 만원 (예: 50000 = 5억)
   targetYears: number; // 년 (예: 10)
-  monthlyInvestOverride: number | null; // null이면 자산흐름의 저축투자 합계 자동 사용
-  expectedAnnualReturn: number; // % (예: 7.5)
-  annualSalaryGrowth: number; // % (예: 3.0)
+  monthlyInvestOverride: number | null;
+  expectedAnnualReturn: number; // %
+  annualSalaryGrowth: number; // %
 }
 
 export interface CoupleFinanceData {
@@ -141,6 +151,7 @@ export interface CoupleFinanceData {
     eunyoung: string;
     jinsu: string;
   };
+  settings?: AppSettings;
   salaries: SalarySource[];
   hub: HubAccount;
   flowItems: FlowItem[];
@@ -149,8 +160,112 @@ export interface CoupleFinanceData {
   monthlySavings: MonthlySavingRecord[];
   expenses: ExpenseCategoryItem[];
   ledgerEntries?: LedgerEntry[];
+  budgetVarianceNotes?: Record<string, string>; // key: "YYYY-MM::category::subCategory"
   simulation: SimulationSettings;
 }
+
+export const DEFAULT_FLOW_NATURES: FlowNatureOption[] = [
+  {
+    id: "saving_invest",
+    label: "저축투자",
+    isSaving: true,
+    color: "#1D4ED8",
+    shadeLevel: 4,
+  },
+  {
+    id: "fixed",
+    label: "고정비",
+    isSaving: false,
+    color: "#475569",
+    shadeLevel: 3,
+  },
+  {
+    id: "living",
+    label: "생활비",
+    isSaving: false,
+    color: "#F43F5E",
+    shadeLevel: 2,
+  },
+  {
+    id: "allowance",
+    label: "일반용돈",
+    isSaving: false,
+    color: "#0EA5E9",
+    shadeLevel: 1,
+  },
+];
+
+export const DEFAULT_GOOGLE_SHEET_URL =
+  "https://docs.google.com/spreadsheets/d/1rLT8mB_EO6Sz7wASn0cHTiq8YGko6uZOXc0syoYrflk/edit?gid=76259233#gid=76259233";
+
+/**
+ * 부부 가계부 2단 분류 기본값:
+ * B열 카테고리 순서: 고정비 / 생활비 / 유동비 / 공동여가 / 진수용돈
+ * D열 구분 + 구분별 월 예산 (만원)
+ */
+export const DEFAULT_LEDGER_CATEGORIES: LedgerCategoryConfig[] = [
+  {
+    id: "cat-fixed",
+    name: "고정비",
+    color: "#1D4ED8",
+    subCategories: [
+      { id: "sub-rent", name: "월세·관리·공과금", monthlyBudget: 61 },
+      { id: "sub-offering", name: "헌금", monthlyBudget: 59 },
+      { id: "sub-car", name: "차량·주차", monthlyBudget: 48 },
+      { id: "sub-ins-tel", name: "보험·통신", monthlyBudget: 35 },
+      { id: "sub-ey-allow", name: "은영용돈·교통", monthlyBudget: 25 },
+    ],
+  },
+  {
+    id: "cat-living",
+    name: "생활비",
+    color: "#F43F5E",
+    subCategories: [
+      { id: "sub-food", name: "식비·장보기", monthlyBudget: 25 },
+      { id: "sub-fuel", name: "주유·교통", monthlyBudget: 18 },
+      { id: "sub-goods", name: "생필품·마트", monthlyBudget: 12 },
+      { id: "sub-baby", name: "아기·육아", monthlyBudget: 15 },
+    ],
+  },
+  {
+    id: "cat-flex",
+    name: "유동비",
+    color: "#F59E0B",
+    subCategories: [
+      { id: "sub-event", name: "경조사·가족행사", monthlyBudget: 30 },
+      { id: "sub-medical", name: "의료·건강", monthlyBudget: 10 },
+      { id: "sub-shopping", name: "의류·미용·쇼핑", monthlyBudget: 10 },
+      { id: "sub-proxy", name: "회사·모임대납", monthlyBudget: 0 },
+      { id: "sub-etc", name: "기타·예비", monthlyBudget: 5 },
+    ],
+  },
+  {
+    id: "cat-leisure",
+    name: "공동여가",
+    color: "#7C3AED",
+    subCategories: [
+      { id: "sub-eatout", name: "외식·카페", monthlyBudget: 15 },
+      { id: "sub-travel", name: "여행·나들이", monthlyBudget: 10 },
+      { id: "sub-culture", name: "문화·구독", monthlyBudget: 5 },
+    ],
+  },
+  {
+    id: "cat-jinsu",
+    name: "진수용돈",
+    color: "#0EA5E9",
+    subCategories: [
+      { id: "sub-js-meal", name: "점심·커피", monthlyBudget: 10 },
+      { id: "sub-js-hobby", name: "개인취미·모임", monthlyBudget: 8 },
+      { id: "sub-js-trans", name: "개인교통·기타", monthlyBudget: 5 },
+    ],
+  },
+];
+
+export const DEFAULT_APP_SETTINGS: AppSettings = {
+  flowNatures: DEFAULT_FLOW_NATURES,
+  ledgerCategories: DEFAULT_LEDGER_CATEGORIES,
+  googleSheetUrl: DEFAULT_GOOGLE_SHEET_URL,
+};
 
 export const OWNER_LABELS: Record<Owner, string> = {
   eunyoung: "은영 (아내)",
@@ -162,27 +277,6 @@ export const OWNER_SHORT: Record<Owner, string> = {
   eunyoung: "은영",
   jinsu: "진수",
   shared: "공동",
-};
-
-export const NATURE_LABELS: Record<AssetNature, string> = {
-  saving_invest: "저축투자",
-  fixed: "고정비",
-  living: "생활비",
-  allowance: "일반용돈",
-};
-
-export const NATURE_ORDER: AssetNature[] = [
-  "saving_invest",
-  "fixed",
-  "living",
-  "allowance",
-];
-
-export const NATURE_BADGE_COLORS: Record<AssetNature, string> = {
-  saving_invest: "#1D4ED8",
-  fixed: "#475569",
-  living: "#F43F5E",
-  allowance: "#0EA5E9",
 };
 
 export const ASSET_CATEGORY_LABELS: Record<AssetCategory, string> = {
@@ -202,14 +296,56 @@ export interface FlowColorStyle {
   badgeBg: string;
   badgeText: string;
   amountText: string;
-  hex: string; // SVG / 차트용
-  pastelFill: string; // 로드맵 박스 채우기
+  hex: string;
+  pastelFill: string;
   lineHex: string;
   depthLabel: string;
 }
 
+export function getFlowNatures(settings?: AppSettings): FlowNatureOption[] {
+  if (settings?.flowNatures && settings.flowNatures.length > 0) {
+    return settings.flowNatures;
+  }
+  return DEFAULT_FLOW_NATURES;
+}
+
+export function getLedgerCategories(
+  settings?: AppSettings
+): LedgerCategoryConfig[] {
+  if (settings?.ledgerCategories && settings.ledgerCategories.length > 0) {
+    return settings.ledgerCategories;
+  }
+  return DEFAULT_LEDGER_CATEGORIES;
+}
+
+export function getNatureOption(
+  natureId: string,
+  settings?: AppSettings
+): FlowNatureOption {
+  const list = getFlowNatures(settings);
+  const normalized = normalizeNature(natureId);
+  const found =
+    list.find((n) => n.id === natureId) ||
+    list.find((n) => n.id === normalized);
+  if (found) return found;
+  return {
+    id: natureId,
+    label: natureId,
+    isSaving: false,
+    color: "#64748B",
+    shadeLevel: 2,
+  };
+}
+
+export function getNatureLabel(
+  natureId: string,
+  settings?: AppSettings
+): string {
+  return getNatureOption(natureId, settings).label;
+}
+
 /**
- * 구버전 성격 키가 들어와도 안전하게 신규 4종(저축투자/고정비/생활비/일반용돈)으로 정규화
+ * 구버전 성격 키가 들어와도 안전하게 매핑 (커스텀 ID는 그대로 유지)
  */
 export function normalizeNature(raw: string): AssetNature {
   switch (raw) {
@@ -225,7 +361,7 @@ export function normalizeNature(raw: string): AssetNature {
     case "general_allowance":
       return "allowance";
     default:
-      return "living";
+      return raw || "living";
   }
 }
 
@@ -244,22 +380,17 @@ export function computeFlowItemTotal(item: FlowItem): number {
 }
 
 /**
- * 통장의 세부 항목들을 성격별(저축투자/고정비/생활비/일반용돈)로 집계
+ * 통장의 세부 항목들을 성격별(동적 커스텀 성격 포함)로 집계
  */
 export function computeItemNatureBreakdown(
   item: FlowItem
-): Record<AssetNature, number> {
-  const breakdown: Record<AssetNature, number> = {
-    saving_invest: 0,
-    fixed: 0,
-    living: 0,
-    allowance: 0,
-  };
+): Record<string, number> {
+  const breakdown: Record<string, number> = {};
   if (Array.isArray(item.subItems) && item.subItems.length > 0) {
     for (const sub of item.subItems) {
       const n = normalizeNature(sub.nature);
       breakdown[n] =
-        Math.round((breakdown[n] + (Number(sub.amount) || 0)) * 10) / 10;
+        Math.round(((breakdown[n] || 0) + (Number(sub.amount) || 0)) * 10) / 10;
     }
   } else {
     const n = normalizeNature(item.nature);
@@ -271,16 +402,24 @@ export function computeItemNatureBreakdown(
 /**
  * 통장 내 가장 비중이 큰 대표 자산성격 반환 (색상 진하기 결정)
  */
-export function getDominantNature(item: FlowItem): AssetNature {
+export function getDominantNature(
+  item: FlowItem,
+  settings?: AppSettings
+): AssetNature {
   if (!Array.isArray(item.subItems) || item.subItems.length === 0) {
     return normalizeNature(item.nature);
   }
   const breakdown = computeItemNatureBreakdown(item);
+  const orderedIds = getFlowNatures(settings).map((n) => n.id);
+  const allKeys = Array.from(
+    new Set([...orderedIds, ...Object.keys(breakdown)])
+  );
   let best: AssetNature = normalizeNature(item.nature);
   let maxVal = -1;
-  for (const n of NATURE_ORDER) {
-    if (breakdown[n] > maxVal && breakdown[n] > 0) {
-      maxVal = breakdown[n];
+  for (const n of allKeys) {
+    const val = breakdown[n] || 0;
+    if (val > maxVal && val > 0) {
+      maxVal = val;
       best = n;
     }
   }
@@ -288,13 +427,26 @@ export function getDominantNature(item: FlowItem): AssetNature {
 }
 
 /**
- * 전체 flowItems의 월 저축투자 합계 (세부 항목 기준 정확 집계)
+ * 전체 flowItems의 월 저축투자 합계 (settings의 isSaving=true 성격 모두 합산)
  */
-export function getTotalMonthlySavingInvest(flowItems: FlowItem[]): number {
+export function getTotalMonthlySavingInvest(
+  flowItems: FlowItem[],
+  settings?: AppSettings
+): number {
+  const natures = getFlowNatures(settings);
+  const savingIds = new Set(
+    natures.filter((n) => n.isSaving).map((n) => n.id)
+  );
+  if (savingIds.size === 0) savingIds.add("saving_invest");
+
   let total = 0;
   for (const item of flowItems) {
     const b = computeItemNatureBreakdown(item);
-    total += b.saving_invest;
+    for (const [k, v] of Object.entries(b)) {
+      if (savingIds.has(k)) {
+        total += v;
+      }
+    }
   }
   return Math.round(total * 10) / 10;
 }
@@ -343,7 +495,12 @@ export function getLedgerMonthTotals(
   entries: LedgerEntry[] | undefined,
   year: number,
   month: number
-): { count: number; effectiveExpense: number; paidTotal: number; pendingReimburse: number } {
+): {
+  count: number;
+  effectiveExpense: number;
+  paidTotal: number;
+  pendingReimburse: number;
+} {
   const prefix = `${year}-${String(month).padStart(2, "0")}`;
   const list = (entries || []).filter((e) => e.date?.startsWith(prefix));
   let effectiveExpense = 0;
@@ -363,11 +520,82 @@ export function getLedgerMonthTotals(
 }
 
 /**
- * 구버전 저장 데이터를 신규 subItems + 4종 성격 + ledgerEntries 구조로 안전하게 변환
+ * 구버전 1단 카테고리 가계부 항목을 신규 2단(B열 카테고리 + D열 구분)으로 안전 매핑
+ */
+function migrateLegacyLedgerCategory(
+  entry: Partial<LedgerEntry> & { category?: string; owner?: Owner }
+): { category: string; subCategory: string } {
+  const cat = (entry.category || "").trim();
+  const sub = (entry.subCategory || "").trim();
+
+  // 이미 2단 구조로 subCategory가 존재하면 그대로 유지
+  if (sub && cat) {
+    return { category: cat, subCategory: sub };
+  }
+
+  // 기존 1단 카테고리 이름 -> 신규 2단 매핑
+  switch (cat) {
+    case "주거·공과금":
+      return { category: "고정비", subCategory: "월세·관리·공과금" };
+    case "헌금·기부":
+      return { category: "고정비", subCategory: "헌금" };
+    case "보험·통신":
+      return { category: "고정비", subCategory: "보험·통신" };
+    case "차량·주유·교통":
+      return { category: "고정비", subCategory: "차량·주차" };
+    case "식비·외식":
+      return { category: "생활비", subCategory: "식비·장보기" };
+    case "생활·마트":
+      return { category: "생활비", subCategory: "생필품·마트" };
+    case "아기·육아":
+      return { category: "생활비", subCategory: "아기·육아" };
+    case "경조사·선물":
+      return { category: "유동비", subCategory: "경조사·가족행사" };
+    case "의료·건강":
+      return { category: "유동비", subCategory: "의료·건강" };
+    case "회사·모임대납":
+      return { category: "유동비", subCategory: "회사·모임대납" };
+    case "용돈·여가":
+      if (entry.owner === "jinsu") {
+        return { category: "진수용돈", subCategory: "개인취미·모임" };
+      }
+      if (entry.owner === "eunyoung") {
+        return { category: "고정비", subCategory: "은영용돈·교통" };
+      }
+      return { category: "공동여가", subCategory: "외식·카페" };
+    default:
+      if (
+        ["고정비", "생활비", "유동비", "공동여가", "진수용돈"].includes(cat)
+      ) {
+        const found = DEFAULT_LEDGER_CATEGORIES.find((c) => c.name === cat);
+        return {
+          category: cat,
+          subCategory: found?.subCategories[0]?.name || "기타",
+        };
+      }
+      return { category: "유동비", subCategory: cat || "기타·예비" };
+  }
+}
+
+/**
+ * 구버전 저장 데이터를 신규 settings + 2단 가계부 + subItems 구조로 안전하게 변환
  */
 export function normalizeFinanceData(
   raw: CoupleFinanceData
 ): CoupleFinanceData {
+  const settings: AppSettings = {
+    flowNatures:
+      raw.settings?.flowNatures && raw.settings.flowNatures.length > 0
+        ? raw.settings.flowNatures
+        : DEFAULT_FLOW_NATURES,
+    ledgerCategories:
+      raw.settings?.ledgerCategories && raw.settings.ledgerCategories.length > 0
+        ? raw.settings.ledgerCategories
+        : DEFAULT_LEDGER_CATEGORIES,
+    googleSheetUrl:
+      raw.settings?.googleSheetUrl || DEFAULT_GOOGLE_SHEET_URL,
+  };
+
   const flowItems: FlowItem[] = (raw.flowItems || []).map((item) => {
     const normNature = normalizeNature(item.nature);
     const hasSubItems = Array.isArray(item.subItems) && item.subItems.length > 0;
@@ -394,19 +622,32 @@ export function normalizeFinanceData(
       amount: 0,
     };
     normalizedItem.amount = computeFlowItemTotal(normalizedItem);
-    normalizedItem.nature = getDominantNature(normalizedItem);
+    normalizedItem.nature = getDominantNature(normalizedItem, settings);
     return normalizedItem;
   });
 
+  const ledgerEntries: LedgerEntry[] = Array.isArray(raw.ledgerEntries)
+    ? raw.ledgerEntries.map((entry) => {
+        const mapped = migrateLegacyLedgerCategory(entry);
+        return {
+          ...entry,
+          category: mapped.category,
+          subCategory: mapped.subCategory,
+        };
+      })
+    : [];
+
   return {
     ...raw,
-    version: Math.max(3, raw.version || 3),
+    version: Math.max(4, raw.version || 4),
+    settings,
     flowItems,
     assets: (raw.assets || []).map((a) => ({
       ...a,
       includeInNetWorth: a.includeInNetWorth !== false,
     })),
-    ledgerEntries: Array.isArray(raw.ledgerEntries) ? raw.ledgerEntries : [],
+    ledgerEntries,
+    budgetVarianceNotes: raw.budgetVarianceNotes || {},
   };
 }
 
@@ -414,17 +655,19 @@ export function normalizeFinanceData(
  * 은영(아내): 파스텔 붉은색/로즈 계열
  * 진수(남편): 파스텔 파란색/스카이 계열
  * 공동: 파스텔 퍼플/라벤더 계열
- * 자산 성격에 따라 일반용돈(연함) -> 생활비 -> 고정비 -> 저축투자(가장 진함)로 명도 차등 표현
+ * shadeLevel 1(연함) -> 2 -> 3 -> 4(진함)
  */
 export function getFlowStyle(
   owner: Owner,
-  rawNature: AssetNature
+  rawNature: AssetNature,
+  settings?: AppSettings
 ): FlowColorStyle {
-  const nature = normalizeNature(rawNature);
+  const opt = getNatureOption(rawNature, settings);
+  const level = opt.shadeLevel;
 
   if (owner === "eunyoung") {
-    switch (nature) {
-      case "saving_invest":
+    switch (level) {
+      case 4:
         return {
           cardBg: "bg-[#FFDDE4]",
           cardBorder: "border-[#F43F5E]",
@@ -435,9 +678,9 @@ export function getFlowStyle(
           hex: "#E11D48",
           pastelFill: "#FECDD3",
           lineHex: "#E11D48",
-          depthLabel: "진함 (저축투자)",
+          depthLabel: `진함 (${opt.label})`,
         };
-      case "fixed":
+      case 3:
         return {
           cardBg: "bg-[#FFE9EE]",
           cardBorder: "border-[#FB7185]",
@@ -448,9 +691,9 @@ export function getFlowStyle(
           hex: "#F43F5E",
           pastelFill: "#FFE4E6",
           lineHex: "#FB7185",
-          depthLabel: "중간 진함 (고정비)",
+          depthLabel: `중간 진함 (${opt.label})`,
         };
-      case "living":
+      case 2:
         return {
           cardBg: "bg-[#FFF2F5]",
           cardBorder: "border-[#FDA4AF]",
@@ -461,9 +704,9 @@ export function getFlowStyle(
           hex: "#FB7185",
           pastelFill: "#FFF1F2",
           lineHex: "#FDA4AF",
-          depthLabel: "중간 연함 (생활비)",
+          depthLabel: `중간 연함 (${opt.label})`,
         };
-      case "allowance":
+      default:
         return {
           cardBg: "bg-[#FFF9FA]",
           cardBorder: "border-[#FECDD3]",
@@ -474,14 +717,14 @@ export function getFlowStyle(
           hex: "#FDA4AF",
           pastelFill: "#FFF5F7",
           lineHex: "#FECDD3",
-          depthLabel: "연함 (일반용돈)",
+          depthLabel: `연함 (${opt.label})`,
         };
     }
   }
 
   if (owner === "jinsu") {
-    switch (nature) {
-      case "saving_invest":
+    switch (level) {
+      case 4:
         return {
           cardBg: "bg-[#D6E8FF]",
           cardBorder: "border-[#2563EB]",
@@ -492,9 +735,9 @@ export function getFlowStyle(
           hex: "#1D4ED8",
           pastelFill: "#BFDBFE",
           lineHex: "#1D4ED8",
-          depthLabel: "진함 (저축투자)",
+          depthLabel: `진함 (${opt.label})`,
         };
-      case "fixed":
+      case 3:
         return {
           cardBg: "bg-[#E4F0FF]",
           cardBorder: "border-[#3B82F6]",
@@ -505,9 +748,9 @@ export function getFlowStyle(
           hex: "#2563EB",
           pastelFill: "#DBEAFE",
           lineHex: "#3B82F6",
-          depthLabel: "중간 진함 (고정비)",
+          depthLabel: `중간 진함 (${opt.label})`,
         };
-      case "living":
+      case 2:
         return {
           cardBg: "bg-[#EFF6FF]",
           cardBorder: "border-[#93C5FD]",
@@ -518,9 +761,9 @@ export function getFlowStyle(
           hex: "#60A5FA",
           pastelFill: "#EFF6FF",
           lineHex: "#93C5FD",
-          depthLabel: "중간 연함 (생활비)",
+          depthLabel: `중간 연함 (${opt.label})`,
         };
-      case "allowance":
+      default:
         return {
           cardBg: "bg-[#F7FAFF]",
           cardBorder: "border-[#BFDBFE]",
@@ -531,14 +774,14 @@ export function getFlowStyle(
           hex: "#93C5FD",
           pastelFill: "#F5F9FF",
           lineHex: "#BFDBFE",
-          depthLabel: "연함 (일반용돈)",
+          depthLabel: `연함 (${opt.label})`,
         };
     }
   }
 
   // shared (공동)
-  switch (nature) {
-    case "saving_invest":
+  switch (level) {
+    case 4:
       return {
         cardBg: "bg-[#EAE3FF]",
         cardBorder: "border-[#7C3AED]",
@@ -549,9 +792,9 @@ export function getFlowStyle(
         hex: "#6D28D9",
         pastelFill: "#DDD6FE",
         lineHex: "#7C3AED",
-        depthLabel: "진함 (저축투자)",
+        depthLabel: `진함 (${opt.label})`,
       };
-    case "fixed":
+    case 3:
       return {
         cardBg: "bg-[#F1ECFF]",
         cardBorder: "border-[#8B5CF6]",
@@ -562,9 +805,9 @@ export function getFlowStyle(
         hex: "#7C3AED",
         pastelFill: "#EDE9FE",
         lineHex: "#8B5CF6",
-        depthLabel: "중간 진함 (고정비)",
+        depthLabel: `중간 진함 (${opt.label})`,
       };
-    case "living":
+    case 2:
       return {
         cardBg: "bg-[#F5F3FF]",
         cardBorder: "border-[#C4B5FD]",
@@ -575,9 +818,9 @@ export function getFlowStyle(
         hex: "#8B5CF6",
         pastelFill: "#F5F3FF",
         lineHex: "#A78BFA",
-        depthLabel: "중간 연함 (생활비)",
+        depthLabel: `중간 연함 (${opt.label})`,
       };
-    case "allowance":
+    default:
       return {
         cardBg: "bg-[#FAF8FF]",
         cardBorder: "border-[#DDD6FE]",
@@ -588,7 +831,7 @@ export function getFlowStyle(
         hex: "#A78BFA",
         pastelFill: "#FAF8FF",
         lineHex: "#C4B5FD",
-        depthLabel: "연함 (일반용돈)",
+        depthLabel: `연함 (${opt.label})`,
       };
   }
 }
