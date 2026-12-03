@@ -1,6 +1,6 @@
 {
   "version": 4,
-  "updatedAt": "2026-12-03T04:32:59.938Z",
+  "updatedAt": "2026-12-03T05:23:24.064Z",
   "coupleNames": {
     "eunyoung": "은영",
     "jinsu": "진수"
@@ -159,7 +159,7 @@
       "title": "진수 ◆우리통장",
       "bankOrGroup": "우리은행",
       "accountNumber": "1002-162-547762",
-      "amount": 239,
+      "amount": 218.7,
       "details": "진수 메인 통장 (저축투자 63 + 주거차량 105 + 보험생활 71)",
       "subItems": [
         {
@@ -232,12 +232,6 @@
           "id": "sub-js-w12",
           "name": "생활비",
           "amount": 15,
-          "nature": "living"
-        },
-        {
-          "id": "sub-js-w13",
-          "name": "은영보험·기타생활",
-          "amount": 20.3,
           "nature": "living"
         }
       ]
