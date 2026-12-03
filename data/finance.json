@@ -1,6 +1,6 @@
 {
   "version": 4,
-  "updatedAt": "2026-12-03T07:49:43.918Z",
+  "updatedAt": "2026-12-03T14:46:59.142Z",
   "coupleNames": {
     "eunyoung": "은영",
     "jinsu": "진수"
@@ -412,6 +412,18 @@
       "balance": 0,
       "note": "경조사·아기키우기·비상금 포함",
       "includeInNetWorth": true
+    },
+    {
+      "id": "asset-1796309199687",
+      "owner": "shared",
+      "category": "real_estate",
+      "name": "오피스텔(204-602)",
+      "bank": "신내",
+      "balance": 69000,
+      "jeonseDeposit": 39900,
+      "mortgageDebt": 0,
+      "note": "전세 만기 28.5",
+      "includeInNetWorth": true
     }
   ],
   "monthlySavings": [
@@ -573,7 +585,7 @@
     "expectedAnnualReturn": 7.5,
     "annualSalaryGrowth": 0
   },
-  "assetsUpdatedAt": "2026-12-03T06:43:50.826Z",
+  "assetsUpdatedAt": "2026-12-03T14:46:39.687Z",
   "settings": {
     "flowNatures": [
       {
