@@ -1,8 +1,12 @@
 import { NextResponse } from "next/server";
 import fs from "fs/promises";
 import path from "path";
+import { execFile } from "child_process";
+import { promisify } from "util";
 import { INITIAL_FINANCE_DATA } from "@/data/initialFinance";
 import { CoupleFinanceData, normalizeFinanceData } from "@/types/finance";
+
+const execFileAsync = promisify(execFile);
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -165,6 +169,50 @@ function getTimestampMs(iso?: string): number {
   return Number.isNaN(ms) ? 0 : ms;
 }
 
+async function pushDataFileWithLocalGit(
+  commitMessage: string
+): Promise<{ ok: boolean; error?: string }> {
+  const cwd = process.cwd();
+  try {
+    await execFileAsync("git", ["add", "--", "data/finance.json"], {
+      cwd,
+      timeout: 15000,
+    });
+
+    // 변경된 내용이 있을 때만 data/finance.json 단독 커밋 (다른 작업 파일은 건드리지 않음)
+    let hasChanges = false;
+    try {
+      await execFileAsync(
+        "git",
+        ["diff", "--cached", "--quiet", "--", "data/finance.json"],
+        { cwd, timeout: 10000 }
+      );
+    } catch {
+      hasChanges = true;
+    }
+
+    if (hasChanges) {
+      await execFileAsync(
+        "git",
+        ["commit", "--only", "-m", commitMessage, "--", "data/finance.json"],
+        { cwd, timeout: 15000 }
+      );
+    }
+
+    await execFileAsync("git", ["push", "origin", "main"], {
+      cwd,
+      timeout: 25000,
+    });
+
+    return { ok: true };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : String(err),
+    };
+  }
+}
+
 async function putFileToGitHub(
   gh: GitHubRepoInfo,
   jsonString: string,
@@ -281,6 +329,7 @@ export async function POST(request: Request) {
       data?: CoupleFinanceData;
       commitMessage?: string;
       testOnly?: boolean;
+      pushToGitHub?: boolean;
     };
 
     const gh = getGitHubConfig(request);
@@ -357,7 +406,13 @@ export async function POST(request: Request) {
       savedLocally = false;
     }
 
-    // 2. GitHub Contents API 커밋 시도
+    const commitMessage =
+      body.commitMessage ||
+      `Update couple finance data (${nowIso.slice(0, 16).replace("T", " ")})`;
+
+    // 2. GitHub 토큰이 없는 경우:
+    // - 로컬 PC에서 [저장] 버튼을 직접 누른 경우(pushToGitHub=true): 로컬 git으로 data/finance.json 자동 커밋+푸시!
+    // - Vercel 웹 환경에서는 토큰이 필요하므로 안내 반환
     if (!gh.token) {
       if (!savedLocally) {
         return NextResponse.json(
@@ -370,10 +425,29 @@ export async function POST(request: Request) {
             githubConfigured: false,
             githubRepo: `${gh.owner}/${gh.repo}`,
             error:
-              "웹(Vercel)에서 모두와 공유·저장하려면 GitHub 토큰 연결이 필요합니다. 상단 [동기화 설정]에서 토큰을 입력하거나 Vercel 환경변수(FINANCE_GITHUB_TOKEN)를 등록해 주세요.",
+              "배포된 웹페이지에서 GitHub 저장소에 커밋하려면 GitHub 토큰 연결이 필요합니다. 상단 [동기화 설정]에서 토큰을 1회 연결해 주세요.",
           },
           { status: 503 }
         );
+      }
+
+      if (body.pushToGitHub && !isVercel) {
+        const gitRes = await pushDataFileWithLocalGit(commitMessage);
+        return NextResponse.json({
+          ok: true,
+          source: gitRes.ok ? "github-live" : "local-file",
+          isVercel,
+          savedLocally: true,
+          syncedToGitHub: gitRes.ok,
+          syncedViaLocalGit: gitRes.ok,
+          githubConfigured: false,
+          githubRepo: `${gh.owner}/${gh.repo}`,
+          ...(gitRes.ok
+            ? {}
+            : { warning: `로컬 저장 완료 (GitHub 자동 푸시 실패: ${gitRes.error})` }),
+          data: nextData,
+          updatedAt: nowIso,
+        });
       }
 
       return NextResponse.json({
@@ -388,10 +462,6 @@ export async function POST(request: Request) {
         updatedAt: nowIso,
       });
     }
-
-    const commitMessage =
-      body.commitMessage ||
-      `Update couple finance data (${nowIso.slice(0, 16).replace("T", " ")})`;
 
     const putResult = await putFileToGitHub(gh, jsonString, commitMessage);
 

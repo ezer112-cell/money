@@ -212,19 +212,24 @@ export function SyncModal({
         {/* Immediate Browser Token Connection */}
         {!syncMeta.serverTokenConfigured && (
           <div className="rounded-2xl p-4 bg-white border border-slate-200 space-y-2.5">
-            <div className="flex items-center gap-1.5 text-xs font-extrabold text-slate-800">
-              <KeyRound className="w-4 h-4 text-blue-600" />
-              GitHub 토큰 바로 연결 (이 기기에서 즉시 저장 활성화)
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 text-xs font-extrabold text-slate-800">
+                <KeyRound className="w-4 h-4 text-blue-600" />
+                GitHub 직접 저장 연결 (Vercel 설정 없이 바로 사용)
+              </div>
+              <a
+                href="https://github.com/settings/tokens/new?scopes=repo&description=couple-asset-note"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[11px] font-extrabold text-blue-600 hover:underline"
+              >
+                GitHub 토큰 10초 발급 ↗
+              </a>
             </div>
             <p className="text-[11px] text-slate-500 leading-relaxed">
-              GitHub Personal Access Token(Fine-grained 또는 Classic{" "}
-              <code className="font-mono text-slate-700">repo</code> 권한)을
-              입력하면 이 기기에서 바로 GitHub{" "}
-              <code className="font-mono text-slate-700">
-                ezer112-cell/money
-              </code>
-              에 저장할 수 있습니다. (토큰은 이 브라우저에만 보관되며 코드에
-              포함되지 않습니다.)
+              데이터는 Vercel이 아니라 <strong>GitHub (ezer112-cell/money의 data/finance.json)</strong>에
+              저장됩니다. 위 링크에서 <code className="font-mono text-slate-700">repo</code> 체크 후 발급받은 토큰을
+              한 번만 입력해 두면, 이 브라우저에서 <strong>[저장]</strong>을 누를 때마다 GitHub에 바로 커밋됩니다.
             </p>
             <div className="flex gap-2">
               <input

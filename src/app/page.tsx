@@ -203,7 +203,7 @@ export default function CoupleFinancePage() {
         const res = await fetch("/api/finance", {
           method: "POST",
           headers,
-          body: JSON.stringify({ data: payload }),
+          body: JSON.stringify({ data: payload, pushToGitHub: !silent }),
         });
         const json = await res.json();
 
@@ -240,8 +240,10 @@ export default function CoupleFinancePage() {
           if (json.syncedToGitHub) {
             showToast(
               "success",
-              "GitHub에 실시간 저장 및 공유되었습니다! (모든 기기 최신화)"
+              "GitHub(ezer112-cell/money)에 저장되었습니다! 다른 기기에서도 동일하게 보입니다."
             );
+          } else if (json.warning) {
+            showToast("info", json.warning);
           } else if (json.error) {
             showToast("error", `로컬 저장됨 · ${json.error}`);
           } else {
