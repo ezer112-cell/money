@@ -1,6 +1,6 @@
 {
   "version": 4,
-  "updatedAt": "2026-12-03T05:57:29.704Z",
+  "updatedAt": "2026-12-03T06:26:44.089Z",
   "coupleNames": {
     "eunyoung": "은영",
     "jinsu": "진수"
@@ -321,25 +321,34 @@
       "includeInNetWorth": true
     },
     {
+      "id": "asset-js-4",
+      "owner": "jinsu",
+      "category": "cash",
+      "name": "우리 · 신한 입출금 잔액",
+      "bank": "우리 / 신한",
+      "balance": 46,
+      "note": "생활·고정비 버퍼",
+      "includeInNetWorth": true
+    },
+    {
       "id": "asset-js-1",
       "owner": "jinsu",
       "category": "deposit",
       "name": "우리청년미래 적금",
       "bank": "우리은행",
-      "balance": 1200,
+      "balance": 100,
       "monthlyContribution": 50,
       "note": "매월 50만원, 만기 29.11.16",
       "includeInNetWorth": true
     },
     {
-      "id": "asset-js-2",
+      "id": "asset-1796277336916",
       "owner": "jinsu",
-      "category": "pension",
-      "name": "국민 IRP 연금저축",
-      "bank": "KB증권",
-      "balance": 882,
-      "monthlyContribution": 10,
-      "note": "매월 10만원",
+      "category": "deposit",
+      "name": "우리빙고적금",
+      "bank": "우리은행",
+      "balance": 450,
+      "note": "매월 50만원, 만기 27.3.9",
       "includeInNetWorth": true
     },
     {
@@ -351,16 +360,6 @@
       "balance": 380,
       "monthlyContribution": 3,
       "note": "매월 3만원",
-      "includeInNetWorth": true
-    },
-    {
-      "id": "asset-js-4",
-      "owner": "jinsu",
-      "category": "cash",
-      "name": "우리 · 신한 입출금 잔액",
-      "bank": "우리 / 신한",
-      "balance": 260,
-      "note": "생활·고정비 버퍼",
       "includeInNetWorth": true
     },
     {
@@ -380,16 +379,9 @@
       "name": "설악주공(302-1204)",
       "bank": "부천",
       "balance": 27300,
-      "includeInNetWorth": false
-    },
-    {
-      "id": "asset-1796276896572",
-      "owner": "shared",
-      "category": "debt",
-      "name": "설악주공(26.9.4)",
-      "bank": "전세",
-      "balance": 22000,
-      "includeInNetWorth": false
+      "includeInNetWorth": true,
+      "jeonseDeposit": 22000,
+      "note": "전세계약 2026.9.4"
     },
     {
       "id": "asset-1796276952969",
@@ -398,25 +390,28 @@
       "name": "유성빌라(B101)",
       "bank": "성남",
       "balance": 15800,
-      "includeInNetWorth": false
+      "includeInNetWorth": true,
+      "jeonseDeposit": 11000,
+      "note": "전세계약 2026.5.2"
     },
     {
-      "id": "asset-1796277008627",
-      "owner": "shared",
-      "category": "debt",
-      "name": "유성빌라(26.5.2)",
-      "bank": "전세",
-      "balance": 11000,
-      "includeInNetWorth": false
-    },
-    {
-      "id": "asset-1796277336916",
+      "id": "asset-js-2",
       "owner": "jinsu",
-      "category": "deposit",
-      "name": "우리빙고적금",
-      "bank": "우리은행",
-      "balance": 450,
-      "note": "매월 50만원, 만기 27.3.9",
+      "category": "pension",
+      "name": "국민 IRP 연금저축",
+      "bank": "KB증권",
+      "balance": 882,
+      "monthlyContribution": 10,
+      "note": "매월 10만원",
+      "includeInNetWorth": true
+    },
+    {
+      "id": "asset-1796278898022",
+      "owner": "jinsu",
+      "category": "stock",
+      "name": "주식",
+      "bank": "KB/신한",
+      "balance": 378,
       "includeInNetWorth": true
     }
   ],
@@ -579,7 +574,7 @@
     "expectedAnnualReturn": 7.5,
     "annualSalaryGrowth": 0
   },
-  "assetsUpdatedAt": "2026-12-03T05:57:23.488Z",
+  "assetsUpdatedAt": "2026-12-03T06:23:29.824Z",
   "settings": {
     "flowNatures": [
       {
@@ -904,7 +899,7 @@
       "paidAmount": 14.5,
       "entryType": "reimbursable",
       "reimburseTarget": 14.5,
-      "settlementStatus": "pending",
+      "settlementStatus": "settled",
       "counterparty": "회사 경비청구",
       "isFixed": false,
       "memo": "전액 정산 예정 → 실지출 0원, 미정산 대기금으로 추적"
