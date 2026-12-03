@@ -6,6 +6,7 @@ import {
   CoupleFinanceData,
   formatKoreanWonShort,
   formatManwon,
+  getAssetNetValue,
   getTotalMonthlySavingInvest,
 } from "@/types/finance";
 import { GrowthAreaChart, GrowthPoint } from "./Charts";
@@ -18,12 +19,11 @@ interface SimulationTabProps {
 export function SimulationTab({ data, onChange }: SimulationTabProps) {
   const sim = data.simulation;
 
-  // 현재 순자산 (2번 탭의 '순자산 포함' 체크된 항목 연동)
+  // 현재 순자산 (2번 탭의 '순자산 포함' 체크된 항목 연동 · 부동산 전세/대출 부채 차감 반영)
   const currentNetWorth = useMemo(() => {
     return data.assets.reduce((sum, a) => {
       if (a.includeInNetWorth === false) return sum;
-      const val = Number(a.balance) || 0;
-      return a.category === "debt" ? sum - val : sum + val;
+      return sum + getAssetNetValue(a);
     }, 0);
   }, [data.assets]);
 

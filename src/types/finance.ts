@@ -91,7 +91,9 @@ export interface AssetAccount {
   category: AssetCategory;
   name: string;
   bank: string;
-  balance: number; // 만원 (부채도 양수로 입력, 계산 시 차감)
+  balance: number; // 만원 (부동산일 경우 현재 시세, 부채도 양수로 입력)
+  jeonseDeposit?: number; // 부동산에 낀 전세 보증금 부채 (만원)
+  mortgageDebt?: number; // 부동산 주택담보대출 등 추가 부채 (만원)
   monthlyContribution?: number;
   note?: string;
   includeInNetWorth?: boolean; // true(기본값): 순자산 합계 포함, false: 제외
@@ -449,6 +451,31 @@ export function getTotalMonthlySavingInvest(
     }
   }
   return Math.round(total * 10) / 10;
+}
+
+/**
+ * 부동산 자산에 연결된 전세 보증금 + 담보대출 부채 합계 (만원)
+ */
+export function getAssetRealEstateDebt(asset: AssetAccount): number {
+  if (asset.category !== "real_estate") return 0;
+  const jeonse = Math.max(0, Number(asset.jeonseDeposit) || 0);
+  const mortgage = Math.max(0, Number(asset.mortgageDebt) || 0);
+  return Math.round((jeonse + mortgage) * 10) / 10;
+}
+
+/**
+ * 개별 자산 1건의 순자산 기여액 (만원)
+ * - 일반 자산: +balance
+ * - 부동산: 시세(balance) - 전세보증금 - 담보대출
+ * - 부채: -balance
+ */
+export function getAssetNetValue(asset: AssetAccount): number {
+  const bal = Math.max(0, Number(asset.balance) || 0);
+  if (asset.category === "debt") return -bal;
+  if (asset.category === "real_estate") {
+    return Math.round((bal - getAssetRealEstateDebt(asset)) * 10) / 10;
+  }
+  return bal;
 }
 
 /**
