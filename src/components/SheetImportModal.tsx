@@ -24,15 +24,10 @@ interface SheetImportModalProps {
   onClose: () => void;
   data: CoupleFinanceData;
   selectedMonth: number;
-  onImportEntries: (
-    entries: LedgerEntry[],
-    discoveredTaxonomy?: Record<string, string[]>,
-    syncTaxonomy?: boolean,
-    sheetUrlToSave?: string
-  ) => void;
+  onImportEntries: (entries: LedgerEntry[], sheetUrlToSave?: string) => void;
 }
 
-const LOCAL_GEMINI_KEY = "couple-finance-gemini-key-v1";
+export const LOCAL_GEMINI_KEY = "couple-finance-gemini-key-v1";
 
 export function SheetImportModal({
   open,
@@ -43,7 +38,7 @@ export function SheetImportModal({
 }: SheetImportModalProps) {
   const categories = getLedgerCategories(data.settings);
 
-  const [mode, setMode] = useState<"url" | "paste">("url");
+  const [mode, setMode] = useState<"url" | "paste">("paste");
   const [sheetUrl, setSheetUrl] = useState(
     data.settings?.googleSheetUrl || ""
   );
@@ -62,10 +57,6 @@ export function SheetImportModal({
   const [previewEntries, setPreviewEntries] = useState<LedgerEntry[]>([]);
   const [selectedIds, setSelectedIds] = useState<Record<string, boolean>>({});
   const [classifiedBy, setClassifiedBy] = useState<string | null>(null);
-  const [discoveredTax, setDiscoveredTax] = useState<Record<string, string[]>>(
-    {}
-  );
-  const [syncTaxonomy, setSyncTaxonomy] = useState(true);
 
   if (!open) return null;
 
@@ -108,13 +99,12 @@ export function SheetImportModal({
       const list: LedgerEntry[] = json.entries || [];
       setPreviewEntries(list);
       setClassifiedBy(json.classifiedBy || "smart-rules");
-      setDiscoveredTax(json.discoveredTaxonomy || {});
 
       const sel: Record<string, boolean> = {};
       for (const e of list) sel[e.id] = true;
       setSelectedIds(sel);
     } catch {
-      setError("네트워크 오류로 구글시트 분석에 실패했습니다.");
+      setError("네트워크 오류로 시트 분석에 실패했습니다.");
     } finally {
       setLoading(false);
     }
@@ -131,18 +121,11 @@ export function SheetImportModal({
   const handleConfirmImport = () => {
     const chosen = previewEntries.filter((e) => selectedIds[e.id]);
     if (chosen.length === 0) return;
-    onImportEntries(
-      chosen,
-      discoveredTax,
-      syncTaxonomy,
-      mode === "url" ? sheetUrl.trim() : undefined
-    );
+    onImportEntries(chosen, mode === "url" ? sheetUrl.trim() : undefined);
     setPreviewEntries([]);
     setRawText("");
     onClose();
   };
-
-  const discoveredCount = Object.keys(discoveredTax).length;
 
   return (
     <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
@@ -155,11 +138,12 @@ export function SheetImportModal({
             </span>
             <div>
               <h3 className="text-base sm:text-lg font-extrabold text-slate-900">
-                구글시트 연결 &amp; Gemini AI 자동분류 불러오기
+                구글시트 · 카드내역 AI 자동분류 불러오기
               </h3>
               <p className="text-[11px] text-slate-500">
-                구글시트 주소로 바로 읽거나 내용을 복사·붙여넣기하면
-                카테고리(B열)·구분(D열)에 맞춰 자동 분류합니다.
+                열 위치(B·D열 등)에 상관없이 자료를 넣으면{" "}
+                <strong>기존에 설정된 카테고리·구분 안에서만</strong> AI가 자동
+                분류합니다. (새 카테고리 추가 안 함)
               </p>
             </div>
           </div>
@@ -179,6 +163,18 @@ export function SheetImportModal({
             <div className="inline-flex rounded-xl bg-slate-100 p-1">
               <button
                 type="button"
+                onClick={() => setMode("paste")}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-extrabold transition ${
+                  mode === "paste"
+                    ? "bg-white text-slate-900 shadow-xs"
+                    : "text-slate-500"
+                }`}
+              >
+                <ClipboardPaste className="w-3.5 h-3.5" />
+                자료 복사·붙여넣기 (시트·카드내역)
+              </button>
+              <button
+                type="button"
                 onClick={() => setMode("url")}
                 className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-extrabold transition ${
                   mode === "url"
@@ -188,18 +184,6 @@ export function SheetImportModal({
               >
                 <Link2 className="w-3.5 h-3.5" />
                 구글시트 URL 연결
-              </button>
-              <button
-                type="button"
-                onClick={() => setMode("paste")}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-extrabold transition ${
-                  mode === "paste"
-                    ? "bg-white text-slate-900 shadow-xs"
-                    : "text-slate-500"
-                }`}
-              >
-                <ClipboardPaste className="w-3.5 h-3.5" />
-                시트 복사·붙여넣기 (비공개 시트용)
               </button>
             </div>
           </div>
@@ -221,35 +205,41 @@ export function SheetImportModal({
           ) : (
             <div className="space-y-2">
               <label className="block text-xs font-bold text-slate-700">
-                구글시트나 엑셀에서 가계부 영역을 드래그해 복사(Ctrl+C) 후
-                여기에 붙여넣기(Ctrl+V) 하세요
+                구글시트·엑셀·카드명세서에서 내역을 그대로 복사(Ctrl+C)해
+                붙여넣기(Ctrl+V) 하세요
               </label>
               <textarea
                 rows={5}
+                lang="ko"
                 value={rawText}
                 onChange={(e) => setRawText(e.target.value)}
                 placeholder={
-                  "날짜\t카테고리(B열)\t내용\t구분(D열)\t금액\n2026-12-03\t생활비\t이마트 장보기\t식비·장보기\t85,000\n2026-12-03\t공동여가\t스타벅스\t외식·카페\t12,500"
+                  "예시 (열 순서 상관없이 날짜·내용·금액만 있으면 됩니다):\n2026-12-03\tGS칼텍스 주유\t65,000\n2026-12-03\t이마트 장보기\t85,000\n2026-12-03\t소아과 병원\t18,000"
                 }
                 className="w-full rounded-xl border border-slate-200 p-3 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-blue-400"
               />
             </div>
           )}
 
+          {/* Configured Categories Summary Pill */}
+          <div className="rounded-xl bg-slate-50 border border-slate-200/80 px-3 py-2 text-[11px] text-slate-600">
+            <span className="font-extrabold text-slate-800 mr-1.5">
+              분류 기준 (기존 설정 카테고리만 사용):
+            </span>
+            {categories.map((c) => c.name).join(" · ")}
+          </div>
+
           {/* Optional Gemini API Key */}
           <div className="rounded-2xl bg-indigo-50/70 border border-indigo-100 p-3.5 space-y-1.5">
-            <div className="flex items-center justify-between">
-              <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-indigo-900">
-                <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
-                Gemini AI 자동분류 키 (선택 — Vercel에 GEMINI_API_KEY 등록 시
-                자동 적용)
-              </span>
-            </div>
+            <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-indigo-900">
+              <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
+              Gemini AI 키 (선택 — Vercel에 GEMINI_API_KEY 등록 시 자동 적용)
+            </span>
             <input
               type="password"
               value={geminiKey}
               onChange={(e) => setGeminiKey(e.target.value)}
-              placeholder="AIza... (비워두어도 기본 한국어 스마트 분류 엔진으로 즉시 분류됩니다)"
+              placeholder="AIza... (비워두어도 내장 한국어 AI 규칙 엔진이 기존 카테고리 안에서 자동 분류합니다)"
               className="w-full rounded-xl border border-indigo-200 bg-white px-3 py-2 text-xs font-mono"
             />
           </div>
@@ -262,13 +252,12 @@ export function SheetImportModal({
           >
             {loading ? (
               <>
-                <Loader2 className="w-4 h-4 animate-spin" /> 시트 읽고 AI 분류
-                중...
+                <Loader2 className="w-4 h-4 animate-spin" /> AI 자동 분류 중...
               </>
             ) : (
               <>
                 <Sparkles className="w-4 h-4 text-sky-300" />
-                시트 읽어오기 &amp; 자동 분류 미리보기
+                불러오기 &amp; 기존 카테고리로 AI 자동 분류
               </>
             )}
           </button>
@@ -296,22 +285,12 @@ export function SheetImportModal({
                   >
                     {classifiedBy === "gemini-ai"
                       ? "✨ Gemini AI 분류"
-                      : "스마트 규칙 자동분류"}
+                      : "스마트 한국어 자동분류"}
                   </span>
                 </div>
-
-                {discoveredCount > 0 && (
-                  <label className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={syncTaxonomy}
-                      onChange={(e) => setSyncTaxonomy(e.target.checked)}
-                      className="w-4 h-4 rounded accent-emerald-600"
-                    />
-                    시트 B·D열 항목({discoveredCount}개 카테고리)을 내 설정에도
-                    반영
-                  </label>
-                )}
+                <span className="text-[11px] text-slate-500">
+                  필요 시 아래에서 카테고리·구분을 바로 미세 조정할 수 있습니다.
+                </span>
               </div>
 
               <div className="max-h-[280px] overflow-y-auto rounded-2xl border border-slate-200 divide-y divide-slate-100">
@@ -358,11 +337,6 @@ export function SheetImportModal({
                             {c.name}
                           </option>
                         ))}
-                        {!categories.some((c) => c.name === entry.category) && (
-                          <option value={entry.category}>
-                            {entry.category}
-                          </option>
-                        )}
                       </select>
 
                       <select
@@ -379,13 +353,6 @@ export function SheetImportModal({
                             {s.name}
                           </option>
                         ))}
-                        {!(catObj?.subCategories || []).some(
-                          (s) => s.name === entry.subCategory
-                        ) && (
-                          <option value={entry.subCategory}>
-                            {entry.subCategory}
-                          </option>
-                        )}
                       </select>
 
                       <select

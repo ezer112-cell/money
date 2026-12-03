@@ -33,6 +33,13 @@ body {
   scrollbar-width: none;
 }
 
+/* 한글 우선 입력 (지원 브라우저에서 한글 IME 활성화) */
+input[type='text'],
+input:not([type]),
+textarea {
+  ime-mode: active;
+}
+
 /* 숫자 입력 스핀 버튼 깔끔하게 */
 input[type='number']::-webkit-inner-spin-button,
 input[type='number']::-webkit-outer-spin-button {

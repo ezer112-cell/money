@@ -10,6 +10,7 @@ import {
   ChevronRight,
   Clock,
   FileSpreadsheet,
+  Loader2,
   Plus,
   Receipt,
   SlidersHorizontal,
@@ -32,7 +33,8 @@ import {
   getReimbursePortion,
 } from "@/types/finance";
 import { DonutChart, DonutSlice } from "./Charts";
-import { SheetImportModal } from "./SheetImportModal";
+import { LOCAL_GEMINI_KEY, SheetImportModal } from "./SheetImportModal";
+import { classifyExpenseSmart } from "@/utils/ledgerClassifier";
 
 interface ExpensesTabProps {
   data: CoupleFinanceData;
@@ -93,6 +95,7 @@ export function ExpensesTab({
 
   // Google Sheet AI Import modal
   const [sheetModalOpen, setSheetModalOpen] = useState(false);
+  const [aiClassifyingSingle, setAiClassifyingSingle] = useState(false);
 
   // Quick Entry Form State (2-tier: B열 category -> D열 subCategory)
   const [entryType, setEntryType] = useState<LedgerEntryType>("actual");
@@ -481,62 +484,102 @@ export function ExpensesTab({
 
   const handleImportFromSheet = (
     imported: LedgerEntry[],
-    discoveredTaxonomy?: Record<string, string[]>,
-    syncTaxonomy?: boolean,
     sheetUrlToSave?: string
   ) => {
-    onChange((prev) => {
-      let nextCats = getLedgerCategories(prev.settings);
+    // 기존 설정된 카테고리/구분은 절대 변경·추가하지 않고 분류된 내역만 반영
+    onChange((prev) => ({
+      ...prev,
+      ...(sheetUrlToSave
+        ? {
+            settings: {
+              flowNatures: getFlowNatures(prev.settings),
+              ledgerCategories: getLedgerCategories(prev.settings),
+              googleSheetUrl: sheetUrlToSave,
+            },
+          }
+        : {}),
+      ledgerEntries: [...imported, ...(prev.ledgerEntries || [])],
+    }));
+  };
 
-      // 시트 B·D열에서 새로 발견된 카테고리/구분 자동 등록
-      if (syncTaxonomy && discoveredTaxonomy) {
-        const cloned = nextCats.map((c) => ({
-          ...c,
-          subCategories: [...c.subCategories],
-        }));
-
-        for (const [catName, subNames] of Object.entries(discoveredTaxonomy)) {
-          let targetCat = cloned.find((c) => c.name === catName);
-          if (!targetCat) {
-            targetCat = {
-              id: `cat-imp-${Date.now()}-${cloned.length}`,
-              name: catName,
-              color: SUB_PALETTE[cloned.length % SUB_PALETTE.length],
-              subCategories: [],
-            };
-            cloned.push(targetCat);
-          }
-          for (const sName of subNames) {
-            if (!targetCat.subCategories.some((s) => s.name === sName)) {
-              targetCat.subCategories.push({
-                id: `sub-imp-${Date.now()}-${targetCat.subCategories.length}`,
-                name: sName,
-                monthlyBudget: 10,
-              });
-            }
-          }
-          if (targetCat.subCategories.length === 0) {
-            targetCat.subCategories.push({
-              id: `sub-imp-${Date.now()}-0`,
-              name: "기타",
-              monthlyBudget: 10,
-            });
-          }
-        }
-        nextCats = cloned;
+  // 수기 입력 시 '✨ AI 자동분류' 버튼: 기존 카테고리·구분 안에서 자동 선택
+  const handleAutoClassifySingle = async () => {
+    const desc = description.trim();
+    if (!desc) return;
+    setAiClassifyingSingle(true);
+    try {
+      let geminiApiKey = "";
+      try {
+        geminiApiKey = localStorage.getItem(LOCAL_GEMINI_KEY) || "";
+      } catch {
+        // ignore
       }
 
-      return {
-        ...prev,
-        settings: {
-          flowNatures: getFlowNatures(prev.settings),
-          ledgerCategories: nextCats,
-          googleSheetUrl:
-            sheetUrlToSave || prev.settings?.googleSheetUrl || "",
-        },
-        ledgerEntries: [...imported, ...(prev.ledgerEntries || [])],
-      };
-    });
+      const res = await fetch("/api/sheets-import", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          singleDescription: desc,
+          singleAmount: Number(paidAmount) || 1,
+          categories,
+          geminiApiKey: geminiApiKey || undefined,
+          defaultYear: year,
+          defaultMonth: selectedMonth,
+        }),
+      });
+
+      if (res.ok) {
+        const json = await res.json();
+        const sug = json?.suggestion;
+        if (sug?.category && sug?.subCategory) {
+          setCategory(sug.category);
+          setSubCategory(sug.subCategory);
+          if (sug.owner) setOwner(sug.owner);
+          if (sug.entryType === "reimbursable") {
+            setEntryType("reimbursable");
+            if (sug.counterparty) setCounterparty(sug.counterparty);
+          }
+          return;
+        }
+      }
+
+      // 네트워크 실패 시 즉시 로컬 규칙 엔진으로 폴백
+      const localRule = classifyExpenseSmart(
+        { description: desc, paidAmount: Number(paidAmount) || 1 },
+        categories
+      );
+      setCategory(localRule.category);
+      setSubCategory(localRule.subCategory);
+      setOwner(localRule.owner);
+    } catch {
+      const localRule = classifyExpenseSmart(
+        { description: desc, paidAmount: Number(paidAmount) || 1 },
+        categories
+      );
+      setCategory(localRule.category);
+      setSubCategory(localRule.subCategory);
+      setOwner(localRule.owner);
+    } finally {
+      setAiClassifyingSingle(false);
+    }
+  };
+
+  // 해당 월 상세 내역 전체 삭제
+  const handleDeleteAllMonthEntries = () => {
+    if (monthEntries.length === 0) return;
+    if (
+      !confirm(
+        `${year}년 ${selectedMonth}월 상세 내역 ${monthEntries.length}건을 모두 삭제하시겠습니까?\n(삭제 후 상단 [저장]을 눌러야 영구 반영됩니다.)`
+      )
+    ) {
+      return;
+    }
+    onChange((prev) => ({
+      ...prev,
+      ledgerEntries: (prev.ledgerEntries || []).filter(
+        (e) => !e.date?.startsWith(monthPrefix)
+      ),
+    }));
   };
 
   const updateVarianceNote = (noteKey: string, text: string) => {
@@ -789,7 +832,7 @@ export function ExpensesTab({
 
         <DonutChart
           title={`[${effectiveSelectedCategory}] 구분별 상세 지출`}
-          subtitle="좌측에서 클릭한 카테고리의 세부 구분(D열)별 지출 비율입니다"
+          subtitle="좌측에서 클릭한 카테고리의 세부 구분별 지출 비율입니다"
           slices={subCategorySlices}
           centerLabel={effectiveSelectedCategory}
           headerRight={
@@ -1116,7 +1159,7 @@ export function ExpensesTab({
 
             <div>
               <label className="block text-xs font-bold text-slate-600 mb-1">
-                카테고리 (B열)
+                카테고리
               </label>
               <select
                 value={category}
@@ -1138,7 +1181,7 @@ export function ExpensesTab({
 
             <div>
               <label className="block text-xs font-bold text-slate-600 mb-1">
-                구분 (D열)
+                구분
               </label>
               <select
                 value={subCategory}
@@ -1154,16 +1197,34 @@ export function ExpensesTab({
             </div>
 
             <div className="lg:col-span-2">
-              <label className="block text-xs font-bold text-slate-600 mb-1">
-                내용 *
-              </label>
+              <div className="flex items-center justify-between mb-1">
+                <label className="block text-xs font-bold text-slate-600">
+                  내용 *
+                </label>
+                <button
+                  type="button"
+                  onClick={handleAutoClassifySingle}
+                  disabled={!description.trim() || aiClassifyingSingle}
+                  className="inline-flex items-center gap-1 text-[11px] font-extrabold text-indigo-600 hover:text-indigo-700 disabled:opacity-40"
+                  title="입력한 내용을 보고 기존 카테고리·구분 중 가장 알맞은 항목을 자동 선택합니다"
+                >
+                  {aiClassifyingSingle ? (
+                    <Loader2 className="w-3 h-3 animate-spin" />
+                  ) : (
+                    <Sparkles className="w-3 h-3" />
+                  )}
+                  AI 자동분류
+                </button>
+              </div>
               <input
                 type="text"
+                lang="ko"
+                inputMode="text"
                 required
                 placeholder={
                   entryType === "reimbursable"
                     ? "예: 가족 저녁 대납 / 회사 출장 KTX"
-                    : "예: 마트 장보기 / 점심 식사"
+                    : "예: GS칼텍스 주유 / 이마트 장보기"
                 }
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
@@ -1177,6 +1238,7 @@ export function ExpensesTab({
               </label>
               <input
                 type="number"
+                inputMode="decimal"
                 step="0.01"
                 min="0"
                 required
@@ -1384,7 +1446,7 @@ export function ExpensesTab({
               {selectedMonth}월 상세 내역 ({visibleEntries.length}건)
             </h3>
             <p className="text-xs text-slate-500 mt-0.5">
-              카테고리(B열) &gt; 구분(D열) 기준으로 자동 집계됩니다.
+              설정된 카테고리 &gt; 구분 기준으로 자동 집계됩니다.
             </p>
           </div>
 
@@ -1410,6 +1472,18 @@ export function ExpensesTab({
                 {t.label}
               </button>
             ))}
+
+            {monthEntries.length > 0 && (
+              <button
+                type="button"
+                onClick={handleDeleteAllMonthEntries}
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs font-extrabold transition ml-1"
+                title={`${selectedMonth}월 상세 내역 전체 삭제`}
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                {selectedMonth}월 전체 삭제
+              </button>
+            )}
           </div>
         </div>
 

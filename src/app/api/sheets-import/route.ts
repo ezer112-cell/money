@@ -5,16 +5,19 @@ import {
   LedgerEntry,
   Owner,
 } from "@/types/finance";
+import {
+  clampToExistingTaxonomy,
+  classifyExpenseSmart,
+} from "@/utils/ledgerClassifier";
 
 export const dynamic = "force-dynamic";
 
 interface ParsedRawRow {
   date: string;
-  colB: string;
-  colD: string;
   description: string;
   paidAmount: number; // 만원 단위
   rawOwner: string;
+  extraHints: string; // B·D열 여부와 무관하게 행에 들어있는 모든 텍스트 단서
   memo: string;
 }
 
@@ -43,7 +46,6 @@ function parseDelimitedText(text: string): string[][] {
       .map((line) => line.split("\t").map((cell) => cell.trim()));
   }
 
-  // RFC-4180 style CSV parser
   const rows: string[][] = [];
   let row: string[] = [];
   let cell = "";
@@ -82,11 +84,27 @@ function parseDelimitedText(text: string): string[][] {
   return rows;
 }
 
+function isDateLike(s: string): boolean {
+  const v = (s || "").trim();
+  return (
+    /^\d{4}[-./년\s]+\d{1,2}[-./월\s]+\d{1,2}/.test(v) ||
+    /^\d{1,2}[-./월\s]+\d{1,2}일?$/.test(v)
+  );
+}
+
 function parseKoreanAmountToManwon(raw: string): number {
   if (!raw) return 0;
-  const s = raw.replace(/[,₩원\s]/g, "");
+  const trimmed = raw.trim();
+  // 날짜 문자열을 금액으로 오인하지 않도록 차단
+  if (isDateLike(trimmed)) return 0;
+
+  const s = trimmed.replace(/[,₩원\s]/g, "");
   const isManExplicit = s.includes("만");
+  // 숫자와 소수점/부호 외 문자 비중이 크면(예: "302-1204", "010-1234") 금액 아님
+  if (/^\d+-\d+/.test(s)) return 0;
   const numStr = s.replace(/[^0-9.-]/g, "");
+  if (!numStr || numStr === "-" || numStr === ".") return 0;
+
   const num = Number(numStr);
   if (!Number.isFinite(num) || num === 0) return 0;
   const abs = Math.abs(num);
@@ -106,12 +124,10 @@ function normalizeDate(
   defaultMonth: number
 ): string {
   const s = (raw || "").trim();
-  // YYYY-MM-DD or YYYY.MM.DD or YYYY/MM/DD
   const full = s.match(/(\d{4})[-./\s년]+(\d{1,2})[-./\s월]+(\d{1,2})/);
   if (full) {
     return `${full[1]}-${full[2].padStart(2, "0")}-${full[3].padStart(2, "0")}`;
   }
-  // MM-DD or MM.DD or M/D or M월 D일
   const md = s.match(/(\d{1,2})[-./\s월]+(\d{1,2})/);
   if (md) {
     const m = Number(md[1]);
@@ -126,23 +142,21 @@ function normalizeDate(
   return `${defaultYear}-${String(defaultMonth).padStart(2, "0")}-01`;
 }
 
-function extractRowsFromGrid(
+/**
+ * B·D열 위치에 의존하지 않고, 어떤 형식의 시트/카드내역/표가 들어와도
+ * 날짜 · 내용 · 금액 · 기타 단서를 자유롭게 추출합니다.
+ */
+function extractFlexibleRows(
   grid: string[][],
   defaultYear: number,
   defaultMonth: number
-): {
-  rows: ParsedRawRow[];
-  discoveredTaxonomy: Record<string, string[]>;
-} {
-  if (grid.length === 0) return { rows: [], discoveredTaxonomy: {} };
+): ParsedRawRow[] {
+  if (grid.length === 0) return [];
 
-  // 헤더 행 탐지
   let headerIdx = -1;
-  let dateCol = 0;
-  let catCol = 1; // B열 기본
-  let subCol = 3; // D열 기본
-  let descCol = 2; // C열 기본
-  let amountCol = 4; // E열 기본
+  let dateCol = -1;
+  let descCol = -1;
+  let amountCol = -1;
   let ownerCol = -1;
   let memoCol = -1;
 
@@ -150,19 +164,28 @@ function extractRowsFromGrid(
     const row = grid[i];
     const joined = row.join(" ");
     if (
-      /날짜|일자|일시|date/i.test(joined) ||
-      (/카테고리|분류|구분/.test(joined) && /금액|지출|내용|내역/.test(joined))
+      /날짜|일자|일시|거래일|승인일|date/i.test(joined) ||
+      (/내용|내역|적요|사용처|가맹점|상호|품목/.test(joined) &&
+        /금액|지출|결제|출금|승인금액|이용금액|amount/i.test(joined))
     ) {
       headerIdx = i;
       row.forEach((cell, idx) => {
         const c = cell.replace(/\s+/g, "");
-        if (/날짜|일자|일시|date/i.test(c)) dateCol = idx;
-        else if (/카테고리|대분류|항목유형/.test(c)) catCol = idx;
-        else if (/구분|소분류|세부/.test(c)) subCol = idx;
-        else if (/내용|내역|적요|사용처|가맹점|상호/.test(c)) descCol = idx;
-        else if (/금액|지출|결제|출금|합계|amount/i.test(c)) amountCol = idx;
-        else if (/결제자|명의|사용자|담당|카드/.test(c)) ownerCol = idx;
-        else if (/메모|비고|특이|정산/.test(c)) memoCol = idx;
+        if (dateCol < 0 && /날짜|일자|일시|거래일|승인일|date/i.test(c))
+          dateCol = idx;
+        else if (
+          descCol < 0 &&
+          /내용|내역|적요|사용처|가맹점|상호|품목|항목명/.test(c)
+        )
+          descCol = idx;
+        else if (
+          amountCol < 0 &&
+          /금액|지출|결제|출금|승인금액|이용금액|합계|amount/i.test(c)
+        )
+          amountCol = idx;
+        else if (ownerCol < 0 && /결제자|명의|사용자|담당|카드명/.test(c))
+          ownerCol = idx;
+        else if (memoCol < 0 && /메모|비고|특이|정산/.test(c)) memoCol = idx;
       });
       break;
     }
@@ -170,193 +193,78 @@ function extractRowsFromGrid(
 
   const startIdx = headerIdx >= 0 ? headerIdx + 1 : 0;
   const rows: ParsedRawRow[] = [];
-  const taxMap = new Map<string, Set<string>>();
 
   for (let i = startIdx; i < grid.length; i++) {
     const r = grid[i];
     if (!r || r.every((c) => !c)) continue;
 
-    // 금액 열 탐색 (지정된 amountCol에 숫자가 없으면 행에서 금액 형태 탐색)
-    let amt = parseKoreanAmountToManwon(r[amountCol] || "");
+    // 1. 날짜 열 자동 탐지
+    let detectedDateCol = dateCol;
+    if (detectedDateCol < 0 || !isDateLike(r[detectedDateCol] || "")) {
+      const foundDateIdx = r.findIndex((c) => isDateLike(c));
+      if (foundDateIdx >= 0) detectedDateCol = foundDateIdx;
+    }
+
+    // 2. 금액 열 자동 탐지
+    let detectedAmtCol = amountCol;
+    let amt =
+      detectedAmtCol >= 0
+        ? parseKoreanAmountToManwon(r[detectedAmtCol] || "")
+        : 0;
     if (amt <= 0) {
       for (let j = r.length - 1; j >= 0; j--) {
-        if (j === dateCol) continue;
+        if (j === detectedDateCol) continue;
         const candidate = parseKoreanAmountToManwon(r[j] || "");
         if (candidate > 0) {
           amt = candidate;
+          detectedAmtCol = j;
           break;
         }
       }
     }
 
-    const colB = (r[catCol] || "").trim();
-    const colD = (r[subCol] || "").trim();
-
-    // B열 / D열 조합 발견 시 수집
-    if (colB && colB.length <= 20 && !/합계|총계|소계|카테고리/.test(colB)) {
-      if (!taxMap.has(colB)) taxMap.set(colB, new Set());
-      if (colD && colD.length <= 25 && !/구분|합계/.test(colD)) {
-        taxMap.get(colB)!.add(colD);
-      }
-    }
-
     if (amt <= 0) continue;
 
+    // 3. 내용(사용처) 및 행 내 모든 텍스트 단서 수집 (열 위치 무관!)
+    const nonNumericTexts: string[] = [];
+    r.forEach((cell, idx) => {
+      const v = (cell || "").trim();
+      if (!v) return;
+      if (idx === detectedDateCol || idx === detectedAmtCol) return;
+      if (/^[\d,₩원.\-\s]+$/.test(v)) return;
+      nonNumericTexts.push(v);
+    });
+
     const desc =
-      (r[descCol] || "").trim() ||
-      colD ||
-      colB ||
-      r.find((c, idx) => idx !== dateCol && c && !/^[\d,.-]+$/.test(c)) ||
+      (descCol >= 0 ? (r[descCol] || "").trim() : "") ||
+      nonNumericTexts[0] ||
       "가계부 지출";
 
-    // 합계/소계 행 제외
-    if (/^(합계|총합|소계|총계|월합계)$/.test(desc.replace(/\s+/g, ""))) {
+    if (
+      /^(합계|총합|소계|총계|월합계|총지출|총금액)$/.test(
+        desc.replace(/\s+/g, "")
+      )
+    ) {
       continue;
     }
 
+    const extraHints = nonNumericTexts.filter((t) => t !== desc).join(" ");
+
     rows.push({
-      date: normalizeDate(r[dateCol] || "", defaultYear, defaultMonth),
-      colB,
-      colD,
+      date: normalizeDate(
+        detectedDateCol >= 0 ? r[detectedDateCol] || "" : "",
+        defaultYear,
+        defaultMonth
+      ),
       description: desc,
       paidAmount: amt,
       rawOwner: ownerCol >= 0 ? (r[ownerCol] || "").trim() : "",
+      extraHints,
       memo: memoCol >= 0 ? (r[memoCol] || "").trim() : "",
     });
   }
 
-  const discoveredTaxonomy: Record<string, string[]> = {};
-  for (const [k, set] of taxMap.entries()) {
-    discoveredTaxonomy[k] = Array.from(set);
-  }
-
-  return { rows: rows.slice(0, 120), discoveredTaxonomy };
-}
-
-function classifyByRules(
-  row: ParsedRawRow,
-  categories: LedgerCategoryConfig[],
-  idx: number
-): LedgerEntry {
-  const combined = `${row.colB} ${row.colD} ${row.description} ${row.memo}`;
-
-  // 1. 명의 추정
-  let owner: Owner = "shared";
-  if (/은영|아내|와이프/.test(row.rawOwner + " " + combined)) owner = "eunyoung";
-  else if (/진수|남편/.test(row.rawOwner + " " + combined)) owner = "jinsu";
-
-  // 2. 대납/정산 추정
-  const isReimbursable = /대납|정산|출장|경비청구|더치|N빵|모임총무|선결제/.test(
-    combined
-  );
-
-  // 3. 카테고리(B열) & 구분(D열) 매칭
-  let matchedCat = categories.find(
-    (c) =>
-      c.name === row.colB ||
-      (row.colB && c.name.includes(row.colB)) ||
-      (row.colB && row.colB.includes(c.name))
-  );
-  let matchedSub = matchedCat?.subCategories.find(
-    (s) =>
-      s.name === row.colD ||
-      (row.colD && s.name.includes(row.colD)) ||
-      (row.colD && row.colD.includes(s.name))
-  );
-
-  if (!matchedCat) {
-    // 키워드 기반 스마트 매칭
-    const pick = (catName: string, subKeyword: string) => {
-      const c =
-        categories.find((x) => x.name.includes(catName)) || categories[0];
-      const s =
-        c.subCategories.find((x) => x.name.includes(subKeyword)) ||
-        c.subCategories[0];
-      return { c, s };
-    };
-
-    if (/월세|관리비|전기|가스|수도|아파트|공과금/.test(combined)) {
-      const p = pick("고정비", "월세");
-      matchedCat = p.c;
-      matchedSub = p.s;
-    } else if (/헌금|십일조|감사/.test(combined)) {
-      const p = pick("고정비", "헌금");
-      matchedCat = p.c;
-      matchedSub = p.s;
-    } else if (/보험|통신|SKT|KT|LG|인터넷|휴대폰/.test(combined)) {
-      const p = pick("고정비", "보험");
-      matchedCat = p.c;
-      matchedSub = p.s;
-    } else if (/주차|차량|할부|자동차/.test(combined)) {
-      const p = pick("고정비", "차량");
-      matchedCat = p.c;
-      matchedSub = p.s;
-    } else if (/진수용돈|진수.*점심|진수.*커피|진수.*모임/.test(combined)) {
-      const p = pick("진수용돈", "점심");
-      matchedCat = p.c;
-      matchedSub = p.s;
-      owner = "jinsu";
-    } else if (/주유|기름|하이패스|톨게이트|택시|버스|지하철|교통/.test(combined)) {
-      const p = pick("생활비", "주유");
-      matchedCat = p.c;
-      matchedSub = p.s;
-    } else if (/아기|육아|기저귀|분유|소아과|어린이집/.test(combined)) {
-      const p = pick("생활비", "아기");
-      matchedCat = p.c;
-      matchedSub = p.s;
-    } else if (/마트|코스트코|이마트|홈플러스|쿠팡|장보기|온누리|식재료|반찬/.test(combined)) {
-      const p = pick("생활비", "식비");
-      matchedCat = p.c;
-      matchedSub = p.s;
-    } else if (/카페|스타벅스|외식|식당|치킨|피자|영화|여행|나들이|넷플릭스|데이트/.test(combined)) {
-      const p = pick("공동여가", "외식");
-      matchedCat = p.c;
-      matchedSub = p.s;
-    } else if (/경조사|축의|부의|선물|부모님|가족행사|명절/.test(combined)) {
-      const p = pick("유동비", "경조사");
-      matchedCat = p.c;
-      matchedSub = p.s;
-    } else if (/병원|약국|치과|한의원|의료/.test(combined)) {
-      const p = pick("유동비", "의료");
-      matchedCat = p.c;
-      matchedSub = p.s;
-    } else if (isReimbursable) {
-      const p = pick("유동비", "대납");
-      matchedCat = p.c;
-      matchedSub = p.s;
-    } else {
-      const p = pick("생활비", "식비");
-      matchedCat = p.c;
-      matchedSub = p.s;
-    }
-  }
-
-  const finalCategory = matchedCat?.name || row.colB || categories[0]?.name || "생활비";
-  const finalSubCategory =
-    matchedSub?.name ||
-    row.colD ||
-    matchedCat?.subCategories[0]?.name ||
-    "기타";
-
-  return {
-    id: `imp-${Date.now()}-${idx}`,
-    date: row.date,
-    owner,
-    category: finalCategory,
-    subCategory: finalSubCategory,
-    description: row.description,
-    paidAmount: row.paidAmount,
-    entryType: isReimbursable ? "reimbursable" : "actual",
-    ...(isReimbursable
-      ? {
-          reimburseTarget: row.paidAmount,
-          settlementStatus: /완료/.test(combined) ? "settled" : "pending",
-          counterparty: /회사|출장/.test(combined) ? "회사" : "정산대상",
-        }
-      : {}),
-    isFixed: finalCategory === "고정비",
-    memo: row.memo || undefined,
-  };
+  return rows.slice(0, 120);
 }
 
 async function classifyWithGemini(
@@ -367,7 +275,7 @@ async function classifyWithGemini(
   const taxonomyDesc = categories
     .map(
       (c) =>
-        `- 카테고리 "${c.name}": 구분 [${c.subCategories
+        `- 카테고리 "${c.name}": 허용된 구분 목록 [${c.subCategories
           .map((s) => `"${s.name}"`)
           .join(", ")}]`
     )
@@ -376,26 +284,25 @@ async function classifyWithGemini(
   const compactInput = rows.map((r, i) => ({
     idx: i,
     date: r.date,
-    sheetCatB: r.colB,
-    sheetSubD: r.colD,
     desc: r.description,
+    hints: r.extraHints,
     amountManwon: r.paidAmount,
     ownerHint: r.rawOwner,
     memo: r.memo,
   }));
 
-  const prompt = `당신은 한국 부부(은영=아내, 진수=남편) 가계부 분류 도우미입니다.
-아래 가계부 행들을 주어진 카테고리(B열)와 구분(D열) 체계에 정확히 분류해 JSON 배열로만 반환하세요.
+  const prompt = `당신은 한국 부부(은영=아내, 진수=남편)의 가계부 자동 분류 AI입니다.
+아래 지출 내역들을 반드시 [허용된 기존 카테고리 및 구분 목록] 안에서만 정확히 분류해 JSON 배열로만 반환하세요.
 
-[허용된 카테고리 및 구분 목록]
+[허용된 기존 카테고리 및 구분 목록 — 절대로 새 카테고리나 새 구분을 만들어내지 마세요!]
 ${taxonomyDesc}
 
-[분류 규칙]
-1. 각 항목은 반드시 위 목록의 category(문자열)와 해당 category 안의 subCategory(문자열) 중 가장 적합한 것으로 선택하세요.
-2. owner는 "eunyoung" | "jinsu" | "shared" 중 하나입니다. (진수용돈이나 진수 개인 지출은 "jinsu", 은영 개인 지출은 "eunyoung", 가정 공동 지출은 "shared")
-3. 회사 출장, 대신 결제, 모임 대납, 가족 정산 등이 보이면 entryType을 "reimbursable", 아니면 "actual"로 지정하세요.
-4. entryType이 "reimbursable"이면 reimburseTarget(정산받을 만원 금액, 전액이면 amountManwon과 동일)과 settlementStatus("pending" | "settled"), counterparty(정산 대상)를 채우세요.
-5. 반환 형식은 반드시 JSON 배열이며 각 원소는 { "idx": number, "category": string, "subCategory": string, "owner": "eunyoung"|"jinsu"|"shared", "entryType": "actual"|"reimbursable", "reimburseTarget"?: number, "settlementStatus"?: "pending"|"settled", "counterparty"?: string, "isFixed": boolean } 형태여야 합니다.
+[엄격한 분류 규칙]
+1. category와 subCategory는 반드시 위 목록에 정확히 존재하는 문자열 중에서만 선택하세요. 새로운 항목을 추가하거나 이름을 변형하지 마세요.
+2. 시트의 열 위치(B·D열 등)에 상관없이 거래 내용(desc), 힌트(hints), 메모(memo)의 의미를 판단해 가장 적절한 기존 (category, subCategory)를 고르세요.
+3. owner는 "eunyoung" | "jinsu" | "shared" 중 하나입니다.
+4. 회사 출장, 대신 결제, 모임 대납, 가족 정산 등이 보이면 entryType을 "reimbursable", 아니면 "actual"로 지정하세요.
+5. 반환 형식은 반드시 JSON 배열이며 각 원소는 { "idx": number, "category": string, "subCategory": string, "owner": "eunyoung"|"jinsu"|"shared", "entryType": "actual"|"reimbursable", "reimburseTarget"?: number, "settlementStatus"?: "pending"|"settled", "counterparty"?: string } 형태여야 합니다.
 
 [입력 행 목록]
 ${JSON.stringify(compactInput)}`;
@@ -425,14 +332,13 @@ ${JSON.stringify(compactInput)}`;
 
     const parsed = JSON.parse(text) as Array<{
       idx: number;
-      category: string;
-      subCategory: string;
+      category?: string;
+      subCategory?: string;
       owner?: Owner;
       entryType?: "actual" | "reimbursable";
       reimburseTarget?: number;
       settlementStatus?: "pending" | "settled";
       counterparty?: string;
-      isFixed?: boolean;
     }>;
 
     if (!Array.isArray(parsed)) return null;
@@ -441,39 +347,48 @@ ${JSON.stringify(compactInput)}`;
 
     return rows.map((row, idx) => {
       const ai = byIdx.get(idx);
-      const fallback = classifyByRules(row, categories, idx);
-      if (!ai) return fallback;
+      const fallback = classifyExpenseSmart(row, categories);
 
-      const isReimb = ai.entryType === "reimbursable";
+      // Gemini 응답이라도 반드시 기존 설정 카테고리/구분 안으로 강제 보정 (새 카테고리 생성 원천 차단!)
+      const clamped = ai
+        ? clampToExistingTaxonomy(
+            ai.category,
+            ai.subCategory,
+            `${row.description} ${row.extraHints} ${row.memo}`,
+            categories
+          )
+        : { category: fallback.category, subCategory: fallback.subCategory };
+
+      const isReimb =
+        ai?.entryType === "reimbursable" ||
+        (!ai && fallback.entryType === "reimbursable");
+
       return {
         id: `imp-${Date.now()}-${idx}`,
         date: row.date,
         owner:
-          ai.owner === "eunyoung" ||
-          ai.owner === "jinsu" ||
-          ai.owner === "shared"
+          ai?.owner === "eunyoung" ||
+          ai?.owner === "jinsu" ||
+          ai?.owner === "shared"
             ? ai.owner
             : fallback.owner,
-        category: ai.category || fallback.category,
-        subCategory: ai.subCategory || fallback.subCategory,
+        category: clamped.category,
+        subCategory: clamped.subCategory,
         description: row.description,
         paidAmount: row.paidAmount,
         entryType: isReimb ? "reimbursable" : "actual",
         ...(isReimb
           ? {
               reimburseTarget:
-                typeof ai.reimburseTarget === "number"
+                typeof ai?.reimburseTarget === "number"
                   ? Math.min(row.paidAmount, Math.max(0, ai.reimburseTarget))
                   : row.paidAmount,
               settlementStatus:
-                ai.settlementStatus === "settled" ? "settled" : "pending",
-              counterparty: ai.counterparty || "정산대상",
+                ai?.settlementStatus === "settled" ? "settled" : "pending",
+              counterparty: ai?.counterparty || fallback.counterparty || "정산대상",
             }
           : {}),
-        isFixed:
-          typeof ai.isFixed === "boolean"
-            ? ai.isFixed
-            : ai.category === "고정비",
+        isFixed: clamped.category.includes("고정"),
         memo: row.memo || undefined,
       };
     });
@@ -487,6 +402,8 @@ export async function POST(request: Request) {
     const body = (await request.json()) as {
       sheetUrl?: string;
       rawText?: string;
+      singleDescription?: string; // 수기 입력 시 단건 AI 자동 분류용
+      singleAmount?: number;
       categories?: LedgerCategoryConfig[];
       geminiApiKey?: string;
       defaultYear?: number;
@@ -499,6 +416,57 @@ export async function POST(request: Request) {
         : DEFAULT_LEDGER_CATEGORIES;
     const defaultYear = body.defaultYear || 2026;
     const defaultMonth = body.defaultMonth || 12;
+    const apiKey = (
+      process.env.GEMINI_API_KEY ||
+      body.geminiApiKey ||
+      ""
+    ).trim();
+
+    // 단건 수기 입력 AI 자동 분류 모드
+    if (body.singleDescription && body.singleDescription.trim()) {
+      const singleRow: ParsedRawRow = {
+        date: `${defaultYear}-${String(defaultMonth).padStart(2, "0")}-01`,
+        description: body.singleDescription.trim(),
+        paidAmount: Math.max(0, Number(body.singleAmount) || 1),
+        rawOwner: "",
+        extraHints: "",
+        memo: "",
+      };
+
+      let classifiedBy: "gemini-ai" | "smart-rules" = "smart-rules";
+      let entry: LedgerEntry | null = null;
+
+      if (apiKey) {
+        const res = await classifyWithGemini([singleRow], categories, apiKey);
+        if (res && res[0]) {
+          entry = res[0];
+          classifiedBy = "gemini-ai";
+        }
+      }
+
+      if (!entry) {
+        const rule = classifyExpenseSmart(singleRow, categories);
+        entry = {
+          id: `single-${Date.now()}`,
+          date: singleRow.date,
+          description: singleRow.description,
+          paidAmount: singleRow.paidAmount,
+          ...rule,
+        };
+      }
+
+      return NextResponse.json({
+        ok: true,
+        classifiedBy,
+        suggestion: {
+          category: entry.category,
+          subCategory: entry.subCategory,
+          owner: entry.owner,
+          entryType: entry.entryType,
+          counterparty: entry.counterparty,
+        },
+      });
+    }
 
     let csvOrTsvText = (body.rawText || "").trim();
 
@@ -551,29 +519,19 @@ export async function POST(request: Request) {
     }
 
     const grid = parseDelimitedText(csvOrTsvText);
-    const { rows, discoveredTaxonomy } = extractRowsFromGrid(
-      grid,
-      defaultYear,
-      defaultMonth
-    );
+    const rows = extractFlexibleRows(grid, defaultYear, defaultMonth);
 
     if (rows.length === 0) {
       return NextResponse.json(
         {
           error:
-            "금액이 포함된 가계부 행을 찾지 못했습니다. 날짜·내용·금액 열이 포함되어 있는지 확인해 주세요.",
+            "금액이 포함된 지출 내역을 찾지 못했습니다. 내용과 금액이 함께 있는지 확인해 주세요.",
         },
         { status: 400 }
       );
     }
 
-    // 2. Gemini API 분류 시도 (서버 환경변수 또는 사용자 입력 키)
-    const apiKey = (
-      process.env.GEMINI_API_KEY ||
-      body.geminiApiKey ||
-      ""
-    ).trim();
-
+    // 2. Gemini AI 또는 동적 규칙 엔진으로 기존 설정 카테고리 안에서만 분류!
     let entries: LedgerEntry[] | null = null;
     let classifiedBy: "gemini-ai" | "smart-rules" = "smart-rules";
 
@@ -585,7 +543,17 @@ export async function POST(request: Request) {
     }
 
     if (!entries) {
-      entries = rows.map((row, idx) => classifyByRules(row, categories, idx));
+      entries = rows.map((row, idx) => {
+        const rule = classifyExpenseSmart(row, categories);
+        return {
+          id: `imp-${Date.now()}-${idx}`,
+          date: row.date,
+          description: row.description,
+          paidAmount: row.paidAmount,
+          memo: row.memo || undefined,
+          ...rule,
+        };
+      });
       classifiedBy = "smart-rules";
     }
 
@@ -594,7 +562,6 @@ export async function POST(request: Request) {
       classifiedBy,
       geminiConfiguredOnServer: Boolean(process.env.GEMINI_API_KEY),
       entries,
-      discoveredTaxonomy,
       totalParsed: entries.length,
     });
   } catch (err) {
