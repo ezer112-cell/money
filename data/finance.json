@@ -1,6 +1,6 @@
 {
   "version": 4,
-  "updatedAt": "2026-12-03T06:26:44.089Z",
+  "updatedAt": "2026-12-03T06:37:15.102Z",
   "coupleNames": {
     "eunyoung": "은영",
     "jinsu": "진수"
@@ -252,7 +252,7 @@
     {
       "id": "flow-shared-offering",
       "owner": "shared",
-      "nature": "fixed",
+      "nature": "nature_1796279815925",
       "title": "헌금",
       "bankOrGroup": "공동 정기",
       "amount": 59,
@@ -262,7 +262,7 @@
           "id": "sub-sh-o1",
           "name": "십일조",
           "amount": 59,
-          "nature": "fixed"
+          "nature": "nature_1796279815925"
         }
       ]
     }
@@ -618,6 +618,13 @@
         "isSaving": false,
         "color": "#475569",
         "shadeLevel": 1
+      },
+      {
+        "id": "nature_1796279815925",
+        "label": "헌금",
+        "isSaving": false,
+        "color": "#90db1f",
+        "shadeLevel": 2
       }
     ],
     "ledgerCategories": [
