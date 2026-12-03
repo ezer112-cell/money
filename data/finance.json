@@ -1,6 +1,6 @@
 {
   "version": 4,
-  "updatedAt": "2026-12-03T06:37:15.102Z",
+  "updatedAt": "2026-12-03T06:45:23.825Z",
   "coupleNames": {
     "eunyoung": "은영",
     "jinsu": "진수"
@@ -51,7 +51,7 @@
         },
         {
           "id": "sub-ey-s2",
-          "name": "(은영)신한미래",
+          "name": "(은영)신한청년",
           "amount": 50,
           "nature": "saving_invest"
         },
@@ -278,46 +278,35 @@
   },
   "assets": [
     {
-      "id": "asset-ey-1",
+      "id": "asset-ey-2",
       "owner": "eunyoung",
       "category": "deposit",
-      "name": "우리빙고 · 신한미래 적금",
-      "bank": "우리 / 신한",
-      "balance": 1850,
-      "monthlyContribution": 100,
-      "note": "매월 100만원 납입 중",
+      "name": "신한청년미래 적금",
+      "bank": "신한은행",
+      "balance": 250,
+      "monthlyContribution": 117,
+      "note": "매월 50만원, 만기 29.7월",
       "includeInNetWorth": true
     },
     {
-      "id": "asset-ey-2",
+      "id": "asset-1796280210537",
       "owner": "eunyoung",
-      "category": "stock",
-      "name": "신한투자증권 / 하나 투자",
-      "bank": "신한투자 · 하나",
-      "balance": 1420,
-      "monthlyContribution": 117,
-      "note": "매월 117만원 적립식 투자",
+      "category": "deposit",
+      "name": "급여적금",
+      "bank": "하나은행",
+      "balance": 1500,
+      "note": "매월 40만원, 만기 26.12",
       "includeInNetWorth": true
     },
     {
       "id": "asset-ey-3",
       "owner": "eunyoung",
       "category": "housing",
-      "name": "우리주택청약",
+      "name": "우리 주택청약",
       "bank": "우리은행",
-      "balance": 320,
+      "balance": 965,
       "monthlyContribution": 2,
       "note": "매월 2만원",
-      "includeInNetWorth": true
-    },
-    {
-      "id": "asset-ey-4",
-      "owner": "eunyoung",
-      "category": "cash",
-      "name": "케이뱅크 분배·카카오 예비통장",
-      "bank": "케이 / 카카오",
-      "balance": 380,
-      "note": "경조사·아기키우기·비상금 포함",
       "includeInNetWorth": true
     },
     {
@@ -412,6 +401,16 @@
       "name": "주식",
       "bank": "KB/신한",
       "balance": 378,
+      "includeInNetWorth": true
+    },
+    {
+      "id": "asset-ey-4",
+      "owner": "eunyoung",
+      "category": "cash",
+      "name": "케이뱅크 분배·카카오 예비통장",
+      "bank": "케이 / 카카오",
+      "balance": 0,
+      "note": "경조사·아기키우기·비상금 포함",
       "includeInNetWorth": true
     }
   ],
@@ -574,7 +573,7 @@
     "expectedAnnualReturn": 7.5,
     "annualSalaryGrowth": 0
   },
-  "assetsUpdatedAt": "2026-12-03T06:23:29.824Z",
+  "assetsUpdatedAt": "2026-12-03T06:43:50.826Z",
   "settings": {
     "flowNatures": [
       {
