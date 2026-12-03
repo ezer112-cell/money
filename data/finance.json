@@ -1,6 +1,6 @@
 {
   "version": 4,
-  "updatedAt": "2026-12-03T06:45:23.825Z",
+  "updatedAt": "2026-12-03T07:15:45.255Z",
   "coupleNames": {
     "eunyoung": "은영",
     "jinsu": "진수"
@@ -634,28 +634,33 @@
         "subCategories": [
           {
             "id": "sub-rent",
-            "name": "월세·관리·공과금",
-            "monthlyBudget": 61
+            "name": "통신비",
+            "monthlyBudget": 3
           },
           {
             "id": "sub-offering",
-            "name": "헌금",
-            "monthlyBudget": 59
+            "name": "월세",
+            "monthlyBudget": 57
           },
           {
             "id": "sub-car",
-            "name": "차량·주차",
-            "monthlyBudget": 48
+            "name": "관리비(전기,가스)",
+            "monthlyBudget": 6
           },
           {
             "id": "sub-ins-tel",
-            "name": "보험·통신",
-            "monthlyBudget": 35
+            "name": "자동차할부",
+            "monthlyBudget": 38
           },
           {
             "id": "sub-ey-allow",
-            "name": "은영용돈·교통",
-            "monthlyBudget": 25
+            "name": "보험료",
+            "monthlyBudget": 30
+          },
+          {
+            "id": "sub-1796281792004",
+            "name": "금융(이자)",
+            "monthlyBudget": 15
           }
         ]
       },
@@ -666,23 +671,18 @@
         "subCategories": [
           {
             "id": "sub-food",
-            "name": "식비·장보기",
-            "monthlyBudget": 25
-          },
-          {
-            "id": "sub-fuel",
-            "name": "주유·교통",
-            "monthlyBudget": 18
+            "name": "외식·장보기",
+            "monthlyBudget": 15
           },
           {
             "id": "sub-goods",
-            "name": "생필품·마트",
-            "monthlyBudget": 12
+            "name": "생필품",
+            "monthlyBudget": 5
           },
           {
-            "id": "sub-baby",
-            "name": "아기·육아",
-            "monthlyBudget": 15
+            "id": "sub-1796281865120",
+            "name": "문화생활",
+            "monthlyBudget": 0
           }
         ]
       },
@@ -692,29 +692,14 @@
         "color": "#F59E0B",
         "subCategories": [
           {
-            "id": "sub-event",
-            "name": "경조사·가족행사",
-            "monthlyBudget": 30
-          },
-          {
-            "id": "sub-medical",
-            "name": "의료·건강",
+            "id": "sub-1796281927899",
+            "name": "차량(주유,톨비)",
             "monthlyBudget": 10
           },
           {
-            "id": "sub-shopping",
-            "name": "의류·미용·쇼핑",
+            "id": "sub-1796281990609",
+            "name": "대중교통",
             "monthlyBudget": 10
-          },
-          {
-            "id": "sub-proxy",
-            "name": "회사·모임대납",
-            "monthlyBudget": 0
-          },
-          {
-            "id": "sub-etc",
-            "name": "기타·예비",
-            "monthlyBudget": 5
           }
         ]
       },
@@ -725,17 +710,22 @@
         "subCategories": [
           {
             "id": "sub-eatout",
-            "name": "외식·카페",
-            "monthlyBudget": 15
+            "name": "여행",
+            "monthlyBudget": 0
           },
           {
             "id": "sub-travel",
-            "name": "여행·나들이",
+            "name": "선물·섬김",
             "monthlyBudget": 10
           },
           {
             "id": "sub-culture",
-            "name": "문화·구독",
+            "name": "경조사비",
+            "monthlyBudget": 30
+          },
+          {
+            "id": "sub-1796282039660",
+            "name": "교육·운동·병원",
             "monthlyBudget": 5
           }
         ]
@@ -747,18 +737,8 @@
         "subCategories": [
           {
             "id": "sub-js-meal",
-            "name": "점심·커피",
-            "monthlyBudget": 10
-          },
-          {
-            "id": "sub-js-hobby",
-            "name": "개인취미·모임",
-            "monthlyBudget": 8
-          },
-          {
-            "id": "sub-js-trans",
-            "name": "개인교통·기타",
-            "monthlyBudget": 5
+            "name": "용돈내용",
+            "monthlyBudget": 15
           }
         ]
       }
@@ -771,7 +751,7 @@
       "date": "2026-12-01",
       "owner": "jinsu",
       "category": "고정비",
-      "subCategory": "월세·관리·공과금",
+      "subCategory": "월세",
       "description": "월세 및 전기·가스",
       "paidAmount": 61,
       "entryType": "actual",
@@ -783,7 +763,7 @@
       "date": "2026-12-01",
       "owner": "shared",
       "category": "고정비",
-      "subCategory": "헌금",
+      "subCategory": "X",
       "description": "12월 정기 헌금",
       "paidAmount": 59,
       "entryType": "actual",
@@ -794,7 +774,7 @@
       "date": "2026-12-01",
       "owner": "jinsu",
       "category": "고정비",
-      "subCategory": "차량·주차",
+      "subCategory": "R",
       "description": "차량 할부·주차비",
       "paidAmount": 48,
       "entryType": "actual",
@@ -806,7 +786,7 @@
       "date": "2026-12-01",
       "owner": "jinsu",
       "category": "고정비",
-      "subCategory": "보험·통신",
+      "subCategory": "자동차할부",
       "description": "부부·아기 보험 및 통신비",
       "paidAmount": 32.7,
       "entryType": "actual",
@@ -817,7 +797,7 @@
       "date": "2026-12-01",
       "owner": "eunyoung",
       "category": "고정비",
-      "subCategory": "은영용돈·교통",
+      "subCategory": "Q",
       "description": "은영 12월 용돈·교통통신",
       "paidAmount": 25,
       "entryType": "actual",
@@ -828,7 +808,7 @@
       "date": "2026-12-02",
       "owner": "eunyoung",
       "category": "생활비",
-      "subCategory": "식비·장보기",
+      "subCategory": "외식·장보기",
       "description": "코스트코·온누리 대량 장보기",
       "paidAmount": 31.5,
       "entryType": "actual",
@@ -851,7 +831,7 @@
       "date": "2026-12-02",
       "owner": "shared",
       "category": "공동여가",
-      "subCategory": "외식·카페",
+      "subCategory": "외",
       "description": "주말 가족 외식 및 카페",
       "paidAmount": 19.5,
       "entryType": "actual",
@@ -863,7 +843,7 @@
       "date": "2026-12-02",
       "owner": "jinsu",
       "category": "진수용돈",
-      "subCategory": "점심·커피",
+      "subCategory": "점",
       "description": "진수 직장 점심·커피",
       "paidAmount": 11.5,
       "entryType": "actual",
