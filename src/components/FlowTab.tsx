@@ -449,7 +449,7 @@ export function FlowTab({ data, onChange, onOpenSettings }: FlowTabProps) {
     return (
       <div
         key={item.id}
-        className={`rounded-2xl border-2 p-4 transition-all hover:shadow-md relative overflow-hidden ${style.cardBg} ${style.cardBorder}`}
+        className={`rounded-2xl border-2 p-3 sm:p-4 transition-all hover:shadow-md relative overflow-hidden ${style.cardBg} ${style.cardBorder}`}
       >
         <div
           className={`absolute left-0 top-0 bottom-0 w-1.5 ${style.accentBar}`}
@@ -476,18 +476,18 @@ export function FlowTab({ data, onChange, onOpenSettings }: FlowTabProps) {
                   </span>
                 )}
               </div>
-              <h5 className="text-base font-extrabold text-slate-900 leading-snug">
+              <h5 className="text-sm sm:text-base font-extrabold text-slate-900 leading-snug">
                 {item.title}
               </h5>
             </div>
 
             <div className="flex flex-col items-end flex-shrink-0">
-              <div className="flex items-baseline gap-1">
+              <div className="flex items-baseline gap-1 whitespace-nowrap">
                 <span className="text-[10px] font-bold text-slate-500">
                   월 합계
                 </span>
                 <span
-                  className={`text-lg font-black tabular-nums ${style.amountText}`}
+                  className={`text-base sm:text-lg font-black tabular-nums ${style.amountText}`}
                 >
                   {formatManwon(total)}
                 </span>
@@ -534,164 +534,178 @@ export function FlowTab({ data, onChange, onOpenSettings }: FlowTabProps) {
             </div>
           )}
 
-          {/* Inline Sub-items Table with Drag & Drop + Mobile Reorder! */}
-          <div className="rounded-xl bg-white/85 border border-slate-200/80 p-2.5 space-y-1.5">
-            <div className="flex items-center justify-between px-1 pb-1 border-b border-slate-100 text-[10px] font-extrabold text-slate-400">
-              <span>세부 구성 내역 (드래그해 순서 변경)</span>
-              <span>합계 = {formatManwon(total)}</span>
+          {/* Inline Sub-items Table with Drag & Drop + Mobile Horizontal Scroll! */}
+          <div className="rounded-xl bg-white/85 border border-slate-200/80 p-2 sm:p-2.5 space-y-1.5">
+            <div className="flex items-center justify-between gap-2 px-1 pb-1 border-b border-slate-100 text-[10px] font-extrabold text-slate-400">
+              <span className="truncate">
+                세부 구성 내역{" "}
+                <span className="hidden sm:inline">(드래그해 순서 변경)</span>
+                <span className="sm:hidden text-blue-500">(← 좌우 스크롤)</span>
+              </span>
+              <span className="whitespace-nowrap flex-shrink-0">
+                합계 = {formatManwon(total)}
+              </span>
             </div>
 
-            {item.subItems.map((sub, subIdx) => {
-              const isDragging =
-                draggingSub?.itemId === item.id &&
-                draggingSub?.index === subIdx;
-              const isDragOver =
-                dragOverSub?.itemId === item.id &&
-                dragOverSub?.index === subIdx &&
-                draggingSub?.index !== subIdx;
+            <div className="overflow-x-auto pb-1 -mx-0.5 px-0.5">
+              <div className="min-w-[390px] sm:min-w-0 space-y-1.5">
+                {item.subItems.map((sub, subIdx) => {
+                  const isDragging =
+                    draggingSub?.itemId === item.id &&
+                    draggingSub?.index === subIdx;
+                  const isDragOver =
+                    dragOverSub?.itemId === item.id &&
+                    dragOverSub?.index === subIdx &&
+                    draggingSub?.index !== subIdx;
 
-              return (
-                <div
-                  key={sub.id}
-                  draggable
-                  onDragStart={(e) => {
-                    setDraggingSub({ itemId: item.id, index: subIdx });
-                    e.dataTransfer.effectAllowed = "move";
-                  }}
-                  onDragOver={(e) => {
-                    e.preventDefault();
-                    if (draggingSub?.itemId === item.id) {
-                      setDragOverSub({ itemId: item.id, index: subIdx });
-                    }
-                  }}
-                  onDragLeave={() => {
-                    if (
-                      dragOverSub?.itemId === item.id &&
-                      dragOverSub?.index === subIdx
-                    ) {
-                      setDragOverSub(null);
-                    }
-                  }}
-                  onDrop={(e) => {
-                    e.preventDefault();
-                    if (
-                      draggingSub &&
-                      draggingSub.itemId === item.id &&
-                      draggingSub.index !== subIdx
-                    ) {
-                      reorderSubItems(item.id, draggingSub.index, subIdx);
-                    }
-                    setDraggingSub(null);
-                    setDragOverSub(null);
-                  }}
-                  onDragEnd={() => {
-                    setDraggingSub(null);
-                    setDragOverSub(null);
-                  }}
-                  className={`flex items-center gap-1 text-xs rounded-lg p-0.5 transition ${
-                    isDragging ? "opacity-40 bg-slate-100" : ""
-                  } ${
-                    isDragOver
-                      ? "ring-2 ring-blue-400 bg-blue-50/70"
-                      : ""
-                  }`}
-                >
-                  {/* Drag Handle */}
-                  <span
-                    className="p-0.5 text-slate-300 hover:text-slate-600 cursor-grab active:cursor-grabbing flex-shrink-0"
-                    title="드래그하여 순서 변경"
-                  >
-                    <GripVertical className="w-3.5 h-3.5" />
-                  </span>
-
-                  {/* Mobile touch-friendly Up/Down arrows */}
-                  {item.subItems.length > 1 && (
-                    <div className="flex flex-col sm:hidden flex-shrink-0">
-                      <button
-                        type="button"
-                        disabled={subIdx === 0}
-                        onClick={() =>
-                          reorderSubItems(item.id, subIdx, subIdx - 1)
+                  return (
+                    <div
+                      key={sub.id}
+                      draggable
+                      onDragStart={(e) => {
+                        setDraggingSub({ itemId: item.id, index: subIdx });
+                        e.dataTransfer.effectAllowed = "move";
+                      }}
+                      onDragOver={(e) => {
+                        e.preventDefault();
+                        if (draggingSub?.itemId === item.id) {
+                          setDragOverSub({ itemId: item.id, index: subIdx });
                         }
-                        className="text-slate-400 disabled:opacity-25"
-                        aria-label="위로 이동"
-                      >
-                        <ChevronUp className="w-3 h-3" />
-                      </button>
-                      <button
-                        type="button"
-                        disabled={subIdx === item.subItems.length - 1}
-                        onClick={() =>
-                          reorderSubItems(item.id, subIdx, subIdx + 1)
+                      }}
+                      onDragLeave={() => {
+                        if (
+                          dragOverSub?.itemId === item.id &&
+                          dragOverSub?.index === subIdx
+                        ) {
+                          setDragOverSub(null);
                         }
-                        className="text-slate-400 disabled:opacity-25"
-                        aria-label="아래로 이동"
-                      >
-                        <ChevronDown className="w-3 h-3" />
-                      </button>
-                    </div>
-                  )}
-
-                  <input
-                    type="text"
-                    value={sub.name}
-                    onChange={(e) =>
-                      updateSubItem(item.id, sub.id, { name: e.target.value })
-                    }
-                    placeholder="세부 내용"
-                    aria-label="세부 내용"
-                    className="flex-1 min-w-0 rounded-lg border border-slate-200/80 bg-white px-2 py-1 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-300"
-                  />
-                  <select
-                    value={sub.nature}
-                    onChange={(e) =>
-                      updateSubItem(item.id, sub.id, {
-                        nature: e.target.value,
-                      })
-                    }
-                    aria-label="자산성격"
-                    className="rounded-lg border border-slate-200/80 bg-slate-50 px-1.5 py-1 text-[11px] font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-300 flex-shrink-0 max-w-[92px]"
-                  >
-                    {flowNatures.map((opt) => (
-                      <option key={opt.id} value={opt.id}>
-                        {opt.label}
-                      </option>
-                    ))}
-                    {!flowNatures.some((o) => o.id === sub.nature) && (
-                      <option value={sub.nature}>{sub.nature}</option>
-                    )}
-                  </select>
-                  <div className="flex items-center gap-0.5 flex-shrink-0">
-                    <input
-                      type="number"
-                      step="0.1"
-                      min="0"
-                      value={sub.amount}
-                      onChange={(e) =>
-                        updateSubItem(item.id, sub.id, {
-                          amount: Number(e.target.value),
-                        })
-                      }
-                      aria-label={`${sub.name} 금액`}
-                      className="w-14 sm:w-16 text-right rounded-lg border border-slate-200 bg-white px-1.5 py-1 text-xs font-extrabold text-slate-900 tabular-nums focus:outline-none focus:ring-2 focus:ring-blue-300"
-                    />
-                    <span className="text-[10px] font-bold text-slate-400">
-                      만
-                    </span>
-                  </div>
-                  {item.subItems.length > 1 && (
-                    <button
-                      type="button"
-                      onClick={() => deleteSubItemInline(item.id, sub.id)}
-                      className="p-0.5 text-slate-300 hover:text-rose-600 transition flex-shrink-0"
-                      title="세부항목 삭제"
+                      }}
+                      onDrop={(e) => {
+                        e.preventDefault();
+                        if (
+                          draggingSub &&
+                          draggingSub.itemId === item.id &&
+                          draggingSub.index !== subIdx
+                        ) {
+                          reorderSubItems(item.id, draggingSub.index, subIdx);
+                        }
+                        setDraggingSub(null);
+                        setDragOverSub(null);
+                      }}
+                      onDragEnd={() => {
+                        setDraggingSub(null);
+                        setDragOverSub(null);
+                      }}
+                      className={`flex items-center gap-1 text-xs rounded-lg p-0.5 transition ${
+                        isDragging ? "opacity-40 bg-slate-100" : ""
+                      } ${
+                        isDragOver
+                          ? "ring-2 ring-blue-400 bg-blue-50/70"
+                          : ""
+                      }`}
                     >
-                      <X className="w-3.5 h-3.5" />
-                    </button>
-                  )}
-                </div>
-              );
-            })}
+                      {/* Drag Handle */}
+                      <span
+                        className="p-0.5 text-slate-300 hover:text-slate-600 cursor-grab active:cursor-grabbing flex-shrink-0"
+                        title="드래그하여 순서 변경"
+                      >
+                        <GripVertical className="w-3.5 h-3.5" />
+                      </span>
+
+                      {/* Mobile touch-friendly Up/Down arrows */}
+                      {item.subItems.length > 1 && (
+                        <div className="flex flex-col sm:hidden flex-shrink-0">
+                          <button
+                            type="button"
+                            disabled={subIdx === 0}
+                            onClick={() =>
+                              reorderSubItems(item.id, subIdx, subIdx - 1)
+                            }
+                            className="text-slate-400 disabled:opacity-25"
+                            aria-label="위로 이동"
+                          >
+                            <ChevronUp className="w-3 h-3" />
+                          </button>
+                          <button
+                            type="button"
+                            disabled={subIdx === item.subItems.length - 1}
+                            onClick={() =>
+                              reorderSubItems(item.id, subIdx, subIdx + 1)
+                            }
+                            className="text-slate-400 disabled:opacity-25"
+                            aria-label="아래로 이동"
+                          >
+                            <ChevronDown className="w-3 h-3" />
+                          </button>
+                        </div>
+                      )}
+
+                      <input
+                        type="text"
+                        lang="ko"
+                        value={sub.name}
+                        onChange={(e) =>
+                          updateSubItem(item.id, sub.id, {
+                            name: e.target.value,
+                          })
+                        }
+                        placeholder="세부 내용"
+                        aria-label="세부 내용"
+                        className="flex-1 min-w-[140px] sm:min-w-0 rounded-lg border border-slate-200/80 bg-white px-2 py-1 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-300"
+                      />
+                      <select
+                        value={sub.nature}
+                        onChange={(e) =>
+                          updateSubItem(item.id, sub.id, {
+                            nature: e.target.value,
+                          })
+                        }
+                        aria-label="자산성격"
+                        className="rounded-lg border border-slate-200/80 bg-slate-50 px-1.5 py-1 text-[11px] font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-300 flex-shrink-0 w-[86px] sm:w-auto sm:max-w-[92px]"
+                      >
+                        {flowNatures.map((opt) => (
+                          <option key={opt.id} value={opt.id}>
+                            {opt.label}
+                          </option>
+                        ))}
+                        {!flowNatures.some((o) => o.id === sub.nature) && (
+                          <option value={sub.nature}>{sub.nature}</option>
+                        )}
+                      </select>
+                      <div className="flex items-center gap-0.5 flex-shrink-0">
+                        <input
+                          type="number"
+                          inputMode="decimal"
+                          step="0.1"
+                          min="0"
+                          value={sub.amount}
+                          onChange={(e) =>
+                            updateSubItem(item.id, sub.id, {
+                              amount: Number(e.target.value),
+                            })
+                          }
+                          aria-label={`${sub.name} 금액`}
+                          className="w-16 text-right rounded-lg border border-slate-200 bg-white px-1.5 py-1 text-xs font-extrabold text-slate-900 tabular-nums focus:outline-none focus:ring-2 focus:ring-blue-300"
+                        />
+                        <span className="text-[10px] font-bold text-slate-400">
+                          만
+                        </span>
+                      </div>
+                      {item.subItems.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => deleteSubItemInline(item.id, sub.id)}
+                          className="p-0.5 text-slate-300 hover:text-rose-600 transition flex-shrink-0"
+                          title="세부항목 삭제"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
 
             <button
               type="button"
@@ -1229,23 +1243,23 @@ export function FlowTab({ data, onChange, onOpenSettings }: FlowTabProps) {
         {/* 4-B. 은영(좌) | 진수(우) 동시 나열 2컬럼 */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
           <div className="space-y-3">
-            <div className="flex items-center justify-between px-4 py-3 rounded-2xl bg-[#FFF1F2] border border-rose-200 text-rose-800">
-              <div className="flex items-center gap-2">
-                <Wallet className="w-4 h-4 text-rose-600" />
-                <h4 className="text-sm font-extrabold">
-                  은영 (아내) 통장 · {groupedItems.eunyoung.length}개
+            <div className="flex items-center justify-between gap-2 px-3 sm:px-4 py-2.5 sm:py-3 rounded-2xl bg-[#FFF1F2] border border-rose-200 text-rose-800">
+              <div className="flex items-center gap-1.5 min-w-0">
+                <Wallet className="w-4 h-4 text-rose-600 flex-shrink-0" />
+                <h4 className="text-sm font-extrabold whitespace-nowrap">
+                  은영통장 {groupedItems.eunyoung.length}개
                 </h4>
               </div>
-              <div className="flex items-center gap-2.5">
-                <span className="text-base font-black tabular-nums">
+              <div className="flex items-center gap-2 flex-shrink-0">
+                <span className="text-sm sm:text-base font-black tabular-nums whitespace-nowrap">
                   {formatManwon(ownerTotals.eunyoung)}
                 </span>
                 <button
                   type="button"
                   onClick={() => openAddModal("eunyoung")}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition"
+                  className="inline-flex items-center gap-0.5 px-2.5 py-1 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold whitespace-nowrap flex-shrink-0 transition"
                 >
-                  <Plus className="w-3.5 h-3.5" /> 통장 추가
+                  <Plus className="w-3.5 h-3.5" /> 추가
                 </button>
               </div>
             </div>
@@ -1256,23 +1270,23 @@ export function FlowTab({ data, onChange, onOpenSettings }: FlowTabProps) {
           </div>
 
           <div className="space-y-3">
-            <div className="flex items-center justify-between px-4 py-3 rounded-2xl bg-[#EFF6FF] border border-blue-200 text-blue-800">
-              <div className="flex items-center gap-2">
-                <Wallet className="w-4 h-4 text-blue-600" />
-                <h4 className="text-sm font-extrabold">
-                  진수 (남편) 통장 · {groupedItems.jinsu.length}개
+            <div className="flex items-center justify-between gap-2 px-3 sm:px-4 py-2.5 sm:py-3 rounded-2xl bg-[#EFF6FF] border border-blue-200 text-blue-800">
+              <div className="flex items-center gap-1.5 min-w-0">
+                <Wallet className="w-4 h-4 text-blue-600 flex-shrink-0" />
+                <h4 className="text-sm font-extrabold whitespace-nowrap">
+                  진수통장 {groupedItems.jinsu.length}개
                 </h4>
               </div>
-              <div className="flex items-center gap-2.5">
-                <span className="text-base font-black tabular-nums">
+              <div className="flex items-center gap-2 flex-shrink-0">
+                <span className="text-sm sm:text-base font-black tabular-nums whitespace-nowrap">
                   {formatManwon(ownerTotals.jinsu)}
                 </span>
                 <button
                   type="button"
                   onClick={() => openAddModal("jinsu")}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition"
+                  className="inline-flex items-center gap-0.5 px-2.5 py-1 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold whitespace-nowrap flex-shrink-0 transition"
                 >
-                  <Plus className="w-3.5 h-3.5" /> 통장 추가
+                  <Plus className="w-3.5 h-3.5" /> 추가
                 </button>
               </div>
             </div>
@@ -1285,23 +1299,23 @@ export function FlowTab({ data, onChange, onOpenSettings }: FlowTabProps) {
 
         {/* 4-C. 공동 (헌금 · 변동) */}
         <div className="space-y-3 pt-2 border-t border-slate-100">
-          <div className="flex items-center justify-between px-4 py-2.5 rounded-2xl bg-[#F5F3FF] border border-violet-200 text-violet-800">
-            <div className="flex items-center gap-2">
-              <Wallet className="w-4 h-4 text-violet-600" />
-              <h4 className="text-sm font-extrabold">
-                공동 (헌금 · 변동) · {groupedItems.shared.length}개
+          <div className="flex items-center justify-between gap-2 px-3 sm:px-4 py-2.5 rounded-2xl bg-[#F5F3FF] border border-violet-200 text-violet-800">
+            <div className="flex items-center gap-1.5 min-w-0">
+              <Wallet className="w-4 h-4 text-violet-600 flex-shrink-0" />
+              <h4 className="text-sm font-extrabold whitespace-nowrap">
+                공동통장 {groupedItems.shared.length}개
               </h4>
             </div>
-            <div className="flex items-center gap-2.5">
-              <span className="text-base font-black tabular-nums">
+            <div className="flex items-center gap-2 flex-shrink-0">
+              <span className="text-sm sm:text-base font-black tabular-nums whitespace-nowrap">
                 {formatManwon(ownerTotals.shared)}
               </span>
               <button
                 type="button"
                 onClick={() => openAddModal("shared")}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold transition"
+                className="inline-flex items-center gap-0.5 px-2.5 py-1 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold whitespace-nowrap flex-shrink-0 transition"
               >
-                <Plus className="w-3.5 h-3.5" /> 항목 추가
+                <Plus className="w-3.5 h-3.5" /> 추가
               </button>
             </div>
           </div>

@@ -123,22 +123,28 @@ export function SimulationTab({ data, onChange }: SimulationTabProps) {
             </p>
           </div>
 
-          <div className="grid grid-cols-3 gap-2.5 text-center tabular-nums sm:min-w-[330px]">
-            <div className="rounded-2xl bg-white/10 px-3 py-2.5 border border-white/10">
-              <p className="text-[11px] text-slate-300">현재 순자산</p>
-              <p className="text-sm sm:text-base font-extrabold text-white mt-0.5">
+          <div className="grid grid-cols-3 gap-2 sm:gap-2.5 text-center tabular-nums sm:min-w-[330px]">
+            <div className="rounded-2xl bg-white/10 px-2 sm:px-3 py-2.5 border border-white/10 min-w-0">
+              <p className="text-[10px] sm:text-[11px] text-slate-300 truncate">
+                현재 순자산
+              </p>
+              <p className="text-xs sm:text-base font-extrabold text-white mt-0.5 break-keep">
                 {formatKoreanWonShort(currentNetWorth)}
               </p>
             </div>
-            <div className="rounded-2xl bg-white/10 px-3 py-2.5 border border-white/10">
-              <p className="text-[11px] text-sky-200">매달 저축·투자</p>
-              <p className="text-sm sm:text-base font-extrabold text-sky-300 mt-0.5">
+            <div className="rounded-2xl bg-white/10 px-2 sm:px-3 py-2.5 border border-white/10 min-w-0">
+              <p className="text-[10px] sm:text-[11px] text-sky-200 truncate">
+                매달 저축·투자
+              </p>
+              <p className="text-xs sm:text-base font-extrabold text-sky-300 mt-0.5 break-keep">
                 {formatManwon(effectiveMonthly)}
               </p>
             </div>
-            <div className="rounded-2xl bg-white/10 px-3 py-2.5 border border-white/10">
-              <p className="text-[11px] text-rose-200">연 수익률</p>
-              <p className="text-sm sm:text-base font-extrabold text-rose-300 mt-0.5">
+            <div className="rounded-2xl bg-white/10 px-2 sm:px-3 py-2.5 border border-white/10 min-w-0">
+              <p className="text-[10px] sm:text-[11px] text-rose-200 truncate">
+                연 수익률
+              </p>
+              <p className="text-xs sm:text-base font-extrabold text-rose-300 mt-0.5">
                 {sim.expectedAnnualReturn.toFixed(1)}%
               </p>
             </div>
@@ -147,21 +153,22 @@ export function SimulationTab({ data, onChange }: SimulationTabProps) {
       </section>
 
       {/* Interactive Controls Card */}
-      <section className="toss-card p-5 sm:p-6 space-y-5">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          <div>
+      <section className="toss-card p-4 sm:p-6 space-y-5">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
+          <div className="min-w-0">
             <label className="block text-xs font-bold text-slate-600 mb-1.5">
               장기 목표 이름
             </label>
             <input
               type="text"
+              lang="ko"
               value={sim.goalTitle}
               onChange={(e) => updateSim({ goalTitle: e.target.value })}
               className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-bold"
             />
           </div>
 
-          <div>
+          <div className="min-w-0">
             <div className="flex items-center justify-between mb-1.5">
               <label className="text-xs font-bold text-slate-600">
                 목표 금액 (만원)
@@ -170,31 +177,36 @@ export function SimulationTab({ data, onChange }: SimulationTabProps) {
                 {formatKoreanWonShort(sim.targetAmount)}
               </span>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2">
               <input
                 type="number"
+                inputMode="numeric"
                 step="1000"
                 min="1000"
                 value={sim.targetAmount}
                 onChange={(e) =>
-                  updateSim({ targetAmount: Math.max(0, Number(e.target.value)) })
+                  updateSim({
+                    targetAmount: Math.max(0, Number(e.target.value)),
+                  })
                 }
-                className="flex-1 rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-extrabold tabular-nums"
+                className="w-full sm:flex-1 min-w-0 rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-extrabold tabular-nums"
               />
-              {[30000, 50000, 100000].map((preset) => (
-                <button
-                  key={preset}
-                  type="button"
-                  onClick={() => updateSim({ targetAmount: preset })}
-                  className={`px-2.5 py-2 rounded-xl text-xs font-bold border transition ${
-                    sim.targetAmount === preset
-                      ? "bg-blue-600 text-white border-blue-600"
-                      : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100"
-                  }`}
-                >
-                  {preset / 10000}억
-                </button>
-              ))}
+              <div className="grid grid-cols-3 sm:flex items-center gap-1.5 flex-shrink-0">
+                {[30000, 50000, 100000].map((preset) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    onClick={() => updateSim({ targetAmount: preset })}
+                    className={`px-2.5 py-2 rounded-xl text-xs font-bold border whitespace-nowrap transition ${
+                      sim.targetAmount === preset
+                        ? "bg-blue-600 text-white border-blue-600"
+                        : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100"
+                    }`}
+                  >
+                    {preset / 10000}억
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
         </div>

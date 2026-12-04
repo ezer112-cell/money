@@ -416,7 +416,7 @@ export default function CoupleFinancePage() {
                 type="button"
                 onClick={handleManualSave}
                 disabled={saving}
-                className={`inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold text-white transition active:scale-[0.98] shadow-sm ${
+                className={`inline-flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold text-white whitespace-nowrap flex-shrink-0 transition active:scale-[0.98] shadow-sm ${
                   dirty
                     ? "bg-blue-600 hover:bg-blue-700 ring-2 ring-blue-200"
                     : "bg-slate-900 hover:bg-slate-800"
