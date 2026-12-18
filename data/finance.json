@@ -1,6 +1,6 @@
 {
   "version": 4,
-  "updatedAt": "2026-12-18T04:41:12.459Z",
+  "updatedAt": "2026-12-18T04:54:59.933Z",
   "coupleNames": {
     "eunyoung": "은영",
     "jinsu": "진수"
@@ -190,7 +190,7 @@
       "nature": "living",
       "title": "(진수)우리통장",
       "accountNumber": "1002-868-042640",
-      "reserveNote": "변동고정비",
+      "reserveNote": "변동고정비(카드)",
       "details": "",
       "amount": 72,
       "subItems": [
